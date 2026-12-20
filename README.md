@@ -8,16 +8,16 @@
 
 
 
-## Enter from this link or Scan the below  QR Code:
-## https://t.me/mai_abu_al_saud_digital_channel
-
 ### A professional channel for my publication articles in digital transformation, project management, governance, and risk management in AI, Software Engineering and healthcare. Content focused on documented experience, real impact, and the design of high-sensitivity systems.
 ### مستودع مهني متخصص يضم مقالات حول التحول الرقمي، إدارة المشاريع، الحوكمة، وإدارة المخاطر في الذكاء الاصطناعي وهندسة البرمجيات في القطاع الصحي. محتوى يركز على الخبرة الموثقة، التأثير الحقيقي، وتصميم الأنظمة عالية الحساسية
 
 <img width="400" height="400" alt="myphoto" src="https://github.com/user-attachments/assets/33594720-604e-4d61-aba4-83d1c0123f81" />
 <img width="400" height="400" alt="PHOTO-2026-05-28-06-31-57 (11)" src="https://github.com/user-attachments/assets/83ea6c1a-a74e-4fd5-bacb-44385b7d6145" />
 
-# Scan the below QR Code:
+## Enter from this link for Telegram Channel:
+## https://t.me/mai_abu_al_saud_digital_channel
+
+# Or Scan the below QR Code:
 <img width="800" height="1200" alt="WhatsApp Image 2026-12-20 at 9 59 15 AM" src="https://github.com/user-attachments/assets/12dc8c5b-394a-447c-87df-82b23532d21a" />
 
 
