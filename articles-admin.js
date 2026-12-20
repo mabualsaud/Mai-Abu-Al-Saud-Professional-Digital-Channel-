@@ -45,6 +45,7 @@
         placeholder="GitHub fine-grained token" aria-label="GitHub access token">
       <button class="admin-login-button" type="button">دخول الإدارة</button>
     </div>
+    <button class="admin-login-button admin-sync-button" type="button" hidden>مزامنة الصور السابقة بين الموقعين</button>
     <div class="admin-status" role="status" aria-live="polite"></div>
   `;
 
@@ -53,6 +54,7 @@
 
   const tokenInput = panel.querySelector(".admin-token-input");
   const loginButton = panel.querySelector(".admin-login-button");
+  const syncButton = panel.querySelector(".admin-sync-button");
   const status = panel.querySelector(".admin-status");
   tokenInput.value = token;
 
@@ -126,6 +128,63 @@
     const entry = `    "${filename.replace(/"/g, "")}",${newline}`;
     return source.replace(arrayStart, `${match[1]}${entry}`);
   };
+
+  const synchronizeImages = async () => {
+    const buttons = [syncButton, ...document.querySelectorAll(".category-upload-button")];
+    buttons.forEach((button) => { button.disabled = true; });
+    setStatus("جارٍ فحص الصور السابقة في الموقعين…");
+    try {
+      const sites = await Promise.all(repositories.map(async (repository) => {
+        const root = `/repos/${repository.owner}/${repository.name}`;
+        const branch = defaultBranches.get(repository.name);
+        const ref = encodeURIComponent(branch);
+        const [tree, script] = await Promise.all([
+          githubRequest(`${root}/git/trees/${ref}?recursive=1`),
+          githubRequest(`${root}/contents/${repository.scriptPath}?ref=${ref}`),
+        ]);
+        if (tree.truncated) throw new Error("Could not read the complete repository tree");
+        return { repository, root, branch, script, source: base64ToText(script.content), files: new Map(tree.tree.map((file) => [file.path, file])) };
+      }));
+      const uploads = new Map();
+      for (const site of sites) {
+        for (const [path, file] of site.files) {
+          const match = path.match(/^articles\/([^/]+)\/(\d{13}-[^/]+\.(?:png|jpe?g|webp|gif|avif))$/i);
+          if (match && galleryKeys[match[1]] && file.type === "blob") {
+            uploads.set(path, { site, file, folder: match[1], filename: match[2] });
+          }
+        }
+      }
+      for (const [path, upload] of uploads) {
+        setStatus(`جارٍ مزامنة ${upload.filename}…`);
+        for (const site of sites) {
+          if (!site.files.has(path)) {
+            const blob = await githubRequest(`${upload.site.root}/git/blobs/${upload.file.sha}`);
+            await githubRequest(`${site.root}/contents/${path.split("/").map(encodeURIComponent).join("/")}`, {
+              method: "PUT",
+              body: JSON.stringify({ message: `Sync publication ${upload.filename}`, content: blob.content.replace(/\s/g, ""), branch: site.branch }),
+            });
+          }
+          if (!site.source.includes(JSON.stringify(upload.filename))) {
+            site.source = addImageToGalleryScript(site.source, upload.folder, upload.filename);
+          }
+        }
+      }
+      for (const site of sites) {
+        if (site.source === base64ToText(site.script.content)) continue;
+        await githubRequest(`${site.root}/contents/${site.repository.scriptPath}`, {
+          method: "PUT",
+          body: JSON.stringify({ message: "Synchronize publication gallery", content: textToBase64(site.source), sha: site.script.sha, branch: site.branch }),
+        });
+      }
+      setStatus(`تمت مزامنة ${uploads.size} صورة مرفوعة سابقًا. انتظري نشر تحديث GitHub Pages.`);
+    } catch (error) {
+      setStatus(`تعذرت المزامنة: ${error.message}. يمكنك إعادة المحاولة.`, true);
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  };
+
+  syncButton.addEventListener("click", synchronizeImages);
 
   const uploadImage = async (folder, file, button) => {
     if (!file.type.startsWith("image/")) {
@@ -243,6 +302,7 @@
       panel.querySelector(".admin-login-row").hidden = true;
       setStatus(`تم تسجيل الدخول باسم ${user.login}. يمكنك الآن رفع الصور داخل الأقسام.`);
       showUploadTools();
+      syncButton.hidden = false;
     } catch (error) {
       sessionStorage.removeItem(tokenStorageKey);
       setStatus(`تعذر تسجيل الدخول: ${error.message}`, true);
