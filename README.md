@@ -17,7 +17,7 @@
 <img width="400" height="400" alt="myphoto" src="https://github.com/user-attachments/assets/33594720-604e-4d61-aba4-83d1c0123f81" />
 <img width="400" height="400" alt="PHOTO-2026-05-28-06-31-57 (11)" src="https://github.com/user-attachments/assets/83ea6c1a-a74e-4fd5-bacb-44385b7d6145" />
 
-<img width="720" height="1382" alt="WhatsApp Image 2026-12-20 at 9 59 15 AM" src="https://github.com/user-attachments/assets/12dc8c5b-394a-447c-87df-82b23532d21a" />
+<img width="800" height="1200" alt="WhatsApp Image 2026-12-20 at 9 59 15 AM" src="https://github.com/user-attachments/assets/12dc8c5b-394a-447c-87df-82b23532d21a" />
 
 
 # Executive leadership | القيادة التنفيذية
