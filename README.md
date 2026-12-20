@@ -14,7 +14,7 @@
 <img width="400" height="400" alt="myphoto" src="https://github.com/user-attachments/assets/33594720-604e-4d61-aba4-83d1c0123f81" />
 <img width="400" height="400" alt="PHOTO-2026-05-28-06-31-57 (11)" src="https://github.com/user-attachments/assets/83ea6c1a-a74e-4fd5-bacb-44385b7d6145" />
 
-## Enter from this link to Telegram Channel:
+# Enter from this link to Telegram Channel:
 ## https://t.me/mai_abu_al_saud_digital_channel
 
 # Or Scan the below QR Code:
