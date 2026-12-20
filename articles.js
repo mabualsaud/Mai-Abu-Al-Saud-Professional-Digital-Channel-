@@ -175,7 +175,7 @@ document.querySelectorAll("[data-gallery]").forEach((gallery) => {
 
   files.forEach((file, index) => {
     const imageFilePath = file.includes("/") ? file : `${folder}/${file}`;
-    const imagePath = `./articles/${imageFilePath
+    const imagePath = `../articles/${imageFilePath
       .split("/")
       .map((segment) => encodeURIComponent(segment))
       .join("/")}`;
@@ -235,3 +235,69 @@ document.addEventListener("keydown", (event) => {
     closeLightbox();
   }
 });
+
+// ======================================================================
+// 4. FLOATING CATEGORY NAVIGATION
+// ======================================================================
+
+const floatingNav = document.getElementById("floating-category-nav");
+const floatingNavToggle = floatingNav?.querySelector(".category-nav-toggle");
+const floatingNavClose = floatingNav?.querySelector(".category-nav-close");
+const floatingNavLinks = [...(floatingNav?.querySelectorAll('a[href^="#"]') || [])];
+
+function setFloatingNav(open) {
+  if (!floatingNav || !floatingNavToggle) return;
+  floatingNav.classList.toggle("is-open", open);
+  floatingNavToggle.setAttribute("aria-expanded", String(open));
+}
+
+floatingNavToggle?.addEventListener("click", () => {
+  setFloatingNav(!floatingNav.classList.contains("is-open"));
+});
+
+floatingNavClose?.addEventListener("click", () => {
+  setFloatingNav(false);
+  floatingNavToggle?.focus();
+});
+
+floatingNavLinks.forEach((link) => {
+  link.addEventListener("click", () => setFloatingNav(false));
+});
+
+document.addEventListener("click", (event) => {
+  if (floatingNav?.classList.contains("is-open") && !floatingNav.contains(event.target)) {
+    setFloatingNav(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && floatingNav?.classList.contains("is-open")) {
+    setFloatingNav(false);
+    floatingNavToggle?.focus();
+  }
+});
+
+const observedSections = floatingNavLinks
+  .map((link) => document.querySelector(link.getAttribute("href")))
+  .filter(Boolean);
+
+if (observedSections.length) {
+  const updateActiveSection = () => {
+    const marker = window.innerHeight * 0.38;
+    let current = observedSections[0];
+
+    observedSections.forEach((section) => {
+      if (section.getBoundingClientRect().top <= marker) current = section;
+    });
+
+    floatingNavLinks.forEach((link) => {
+      const active = link.getAttribute("href") === `#${current.id}`;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  };
+
+  updateActiveSection();
+  window.addEventListener("scroll", updateActiveSection, { passive: true });
+}
