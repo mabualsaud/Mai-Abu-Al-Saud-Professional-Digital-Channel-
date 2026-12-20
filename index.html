@@ -9,15 +9,9 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <meta content="#020617" name="theme-color" />
-    <meta
-      content="A visual gallery of professional publications and strategic insights."
-      name="description"
-    />
-    <title>Publication Articles | Professional Portfolio</title>
-    <meta
-      content="professional portfolio, software engineering, digital transformation, healthcare technology, AI safety, web technologies"
-      name="keywords"
-    />
+    <meta name="description" content="Professional publications and strategic articles by Mai Abu Al Saud covering Artificial Intelligence, Software Engineering, Digital Transformation, Healthcare Technology, Medical AI, Nuclear Medicine, Enterprise Systems, Innovation, and Research." />
+    <title>Mai Abu Al Saud | Publications, Research &amp; Professional Articles</title>
+    <meta name="keywords" content="Mai Abu Al Saud, Mey Abu Al Saud, Mai Abualsaud, Mey Abualsaud, مي أبو السعود, المهندسة مي عبد الله أبو السعود, Artificial Intelligence, Medical AI, AI Governance, AI Safety, Software Engineering, Digital Transformation, Enterprise Systems, Healthcare Technology, Nuclear Medicine, Radiology, EPIC, DEXA, DXA, Patent, Innovation, Research, Scientific Publications, Cybersecurity, Saudi Arabia" />
 
     <!-- EXTERNAL FONTS AND ICONS -->
 
@@ -34,7 +28,104 @@
 
     <!-- CSS STYLE SECTION -->
 
-    <link href="articles.css" rel="stylesheet" />
+    <link href="../css/articles.css" rel="stylesheet" />
+    <link href="../css/site-footer.css" rel="stylesheet" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Mai Abu Al Saud",
+      "alternateName": [
+        "Mey Abu Al Saud",
+        "Mai Abualsaud",
+        "Mey Abualsaud",
+        "Mai Abdullah Abu Al Saud",
+        "Mai Abdulla Abu Al Saud",
+        "Eng. Mai Abu Al Saud",
+        "مي أبو السعود",
+        "المهندسة مي عبد الله أبو السعود"
+      ],
+      "jobTitle": [
+        "AI & Digital Transformation Leader",
+        "Software Engineer",
+        "Healthcare Technology Specialist",
+        "Medical AI Expert"
+      ],
+      "description": "AI & Digital Transformation Leader with multidisciplinary experience in healthcare, enterprise systems, software engineering, artificial intelligence, medical AI, research, innovation, and intellectual property.",
+      "sameAs": [
+        "https://www.linkedin.com/in/mai-abu-al-saud/",
+        "https://github.com/mabualsaud"
+      ],
+      "alumniOf": [
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "King Saud University"
+        }
+      ],
+      "affiliation": [
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "City St George's, University of London"
+        }
+      ],
+      "hasCredential": [
+        {
+          "@type": "EducationalOccupationalCredential",
+          "name": "MSc Computer Science with Software Engineering (Candidate)",
+          "recognizedBy": {
+            "@type": "CollegeOrUniversity",
+            "name": "City St George's, University of London"
+          }
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "name": "BSc Radiological Sciences",
+          "recognizedBy": {
+            "@type": "CollegeOrUniversity",
+            "name": "King Saud University"
+          }
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Professional Project Management Training",
+          "recognizedBy": {
+            "@type": "CollegeOrUniversity",
+            "name": "King Fahd University of Petroleum and Minerals"
+          }
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "name": "CPHQ"
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "name": "CPSO"
+        }
+      ],
+      "knowsAbout": [
+        "Artificial Intelligence",
+        "Medical AI",
+        "AI Safety",
+        "AI Governance",
+        "AI Red Team",
+        "Software Engineering",
+        "Digital Transformation",
+        "Enterprise Systems",
+        "Healthcare Technology",
+        "Nuclear Medicine",
+        "Radiology",
+        "EPIC",
+        "DEXA",
+        "DXA",
+        "Cybersecurity",
+        "Research",
+        "Innovation",
+        "Intellectual Property"
+      ]
+    }
+    </script>
+
   </head>
 
   <body id="page-body">
@@ -70,23 +161,23 @@
 
         <p>Explore a visual gallery of professional publications and strategic
           insights. Each image presents the key message at a glance, while my
-          WhatsApp channel provides direct access to the corresponding full
+          Telegram channel provides direct access to the corresponding full
           articles on LinkedIn.</p>
       </section>
 
-      <!-- WHATSAPP CHANNEL HERO BUTTON -->
+      <!-- TELEGRAM CHANNEL HERO BUTTON -->
 
-      <a aria-label="Open the WhatsApp publication channel"
+      <a aria-label="Open the Telegram publication channel"
         class="channel-hero"
-        href="https://whatsapp.com/channel/0029Vb6o1xHISTkIzG33VY3c"
+        href="https://t.me/mai_abu_al_saud_digital_channel"
         rel="noopener noreferrer"
         target="_blank"
       >
         <span aria-hidden="true" class="channel-icon"
-          ><i class="fa-brands fa-whatsapp"></i
+          ><i class="fa-brands fa-telegram"></i
         ></span>
         <span class="channel-copy"
-          >Follow the WhatsApp Channel to access each visual insight and its
+          >Follow the Telegram Channel to access each visual insight and its
           full LinkedIn article.</span
         >
         <span aria-hidden="true" class="channel-icon"
@@ -107,12 +198,28 @@
         <p>Select any visual to view it in full size.</p>
       </section>
 
-      <aside aria-label="Page navigation" class="semantic-structure">
+      <aside aria-label="Page navigation" class="semantic-structure floating-category-nav" id="floating-category-nav">
+        <button
+          aria-controls="main-navigation"
+          aria-expanded="false"
+          aria-label="Open publication sections"
+          class="category-nav-toggle"
+          type="button"
+        >
+          <i aria-hidden="true" class="fa-solid fa-compass"></i>
+          <span>Sections</span>
+        </button>
         <nav
           aria-label="Publication categories"
           class="category-navigation"
           id="main-navigation"
         >
+          <div class="category-navigation-heading">
+            <span>Explore sections</span>
+            <button aria-label="Close publication sections" class="category-nav-close" type="button">
+              <i aria-hidden="true" class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
           <ul class="semantic-nav-list">
             <li><a href="#executive-leadership">Executive Leadership</a></li>
             <li><a href="#digital-transformation">Digital Transformation &amp; Software Engineering</a></li>
@@ -229,7 +336,7 @@
     ========================================================= -->
 
     <footer id="site-footer">
-      © 2026 Professional Portfolio. All Rights Reserved. |
+      © 2026 Eng. Mai Abu Al Saud. All Rights Reserved. |
       <a href="https://github.com/mabualsaud"
         rel="noopener noreferrer"
         target="_blank"
@@ -243,6 +350,7 @@
          SCRIPTS
     ========================================================= -->
 
-    <script id="page-interaction-script" src="articles.js"></script>
+    <script id="page-interaction-script" src="../js/articles.js"></script>
+    <script src="../js/articles-admin.js"></script>
   </body>
 </html>
