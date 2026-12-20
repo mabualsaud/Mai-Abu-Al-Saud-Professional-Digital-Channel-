@@ -9,7 +9,7 @@
 
 
 ## Enter from this link or Scan the below  QR Code:
-## [https://whatsapp.com/channel/0029Vb6o1xHISTkIzG33VY3c](https://whatsapp.com/channel/0029Vb6o1xHISTkIzG33VY3c)
+## https://t.me/mai_abu_al_saud_digital_channel
 
 ### A professional channel for my publication articles in digital transformation, project management, governance, and risk management in AI, Software Engineering and healthcare. Content focused on documented experience, real impact, and the design of high-sensitivity systems.
 ### مستودع مهني متخصص يضم مقالات حول التحول الرقمي، إدارة المشاريع، الحوكمة، وإدارة المخاطر في الذكاء الاصطناعي وهندسة البرمجيات في القطاع الصحي. محتوى يركز على الخبرة الموثقة، التأثير الحقيقي، وتصميم الأنظمة عالية الحساسية
