@@ -7,15 +7,22 @@
   const params = new URLSearchParams(window.location.search);
   if (params.get("admin") !== "1") return;
 
-  const repository = {
-    owner: "mabualsaud",
-    name: "my-official-website",
-  };
+  const repositories = [
+    {
+      owner: "mabualsaud",
+      name: "my-official-website",
+      scriptPath: "js/articles.js",
+    },
+    {
+      owner: "mabualsaud",
+      name: "Mai-Abu-Al-Saud-Professional-Digital-Channel-",
+      scriptPath: "articles.js",
+    },
+  ];
 
   const allowedAdmin = "mabualsaud";
   const tokenStorageKey = "articles-github-token";
   const apiRoot = "https://api.github.com";
-  const scriptPath = "js/articles.js";
   const galleryKeys = {
     leadership: "leadership",
     "digital-transformation": '"digital-transformation"',
@@ -25,7 +32,7 @@
   };
 
   let token = sessionStorage.getItem(tokenStorageKey) || "";
-  let defaultBranch = "main";
+  const defaultBranches = new Map();
 
   const panel = document.createElement("section");
   panel.className = "articles-admin-panel";
@@ -138,6 +145,9 @@
 
     try {
       const imageBytes = new Uint8Array(await file.arrayBuffer());
+      for (const repository of repositories) {
+        const defaultBranch = defaultBranches.get(repository.name) || "main";
+        const scriptPath = repository.scriptPath;
       await githubRequest(`/repos/${repository.owner}/${repository.name}/contents/${imagePath}`, {
         method: "PUT",
         body: JSON.stringify({
@@ -166,6 +176,7 @@
           branch: defaultBranch,
         }),
       });
+      }
 
       setStatus("تم النشر بنجاح. قد يحتاج GitHub Pages دقيقة أو دقيقتين لإظهار الصورة.");
     } catch (error) {
@@ -214,16 +225,20 @@
     setStatus("جارٍ التحقق من الحساب…");
 
     try {
-      const [user, repo] = await Promise.all([
+      const [user, ...repositoryDetails] = await Promise.all([
         githubRequest("/user"),
-        githubRequest(`/repos/${repository.owner}/${repository.name}`),
+        ...repositories.map((repository) =>
+          githubRequest(`/repos/${repository.owner}/${repository.name}`),
+        ),
       ]);
 
       if (user.login.toLowerCase() !== allowedAdmin.toLowerCase()) {
         throw new Error("هذا الحساب غير مصرح له بإدارة المقالات");
       }
 
-      defaultBranch = repo.default_branch || "main";
+      repositoryDetails.forEach((repo, index) => {
+        defaultBranches.set(repositories[index].name, repo.default_branch || "main");
+      });
       sessionStorage.setItem(tokenStorageKey, token);
       panel.querySelector(".admin-login-row").hidden = true;
       setStatus(`تم تسجيل الدخول باسم ${user.login}. يمكنك الآن رفع الصور داخل الأقسام.`);
