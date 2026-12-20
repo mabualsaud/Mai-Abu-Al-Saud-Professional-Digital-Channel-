@@ -1,7 +1,7 @@
 
 
 
-# Eng. Mai Abu Al Saudو Professional Digital Channel |   القناة الرقمية المهنية للمهندسة مي عبد الله أبو السعود 
+# Eng. Mai Abu Al Saud Professional Digital Channel |   القناة الرقمية المهنية للمهندسة مي عبد الله أبو السعود 
 ## Digital Transformation Leader | Expert Advisor & Strategic Consultant | Software Engineering | AI Trainer & Researcher | Former Senior Nuclear Medicine Team Lead & NM EPIC Builder
 # Strategic Publication Articles | مقالاتي المهنية 
 # https://mabualsaud.github.io/Mai-Abu-Al-Saud-Professional-Digital-Channel-/
