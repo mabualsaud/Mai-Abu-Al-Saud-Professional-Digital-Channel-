@@ -13,8 +13,6 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
-    "1797746028966-81446d2f-f947-478d-96e3-70222b1a2a10.png",
-    "1797745048048-17434cc9-b255-4249-bcd9-70f8e9359f4f.png",
     "change-mangement.png",
     "advisory-consultancy.jpg",
     "aramco-skills.png",
@@ -37,7 +35,6 @@ const publicationImages = {
     "07-charismatic-leadership.jpg",
     "03-adkar-change-management.jpg",
     "01-organization-repository.jpg",
-    "09-prayer-for-noble-character.jpg",
     "06-leadership-legacy.jpg",
     "05-creativity-and-leadership.jpg",
     "04-healthcare-noncompliance-risks.jpg",
@@ -45,11 +42,6 @@ const publicationImages = {
   ],
 
   "digital-transformation": [
-    "1797745482716-361ff3fa-5c4c-4c24-9302-0782f5e39a3e.png",
-    "1797745406429-52e59e70-b589-43f8-b59b-d7017f9c23e3-1.png",
-    "1797745328649-251ff3ba-4666-4026-8cf9-4d26a1940d74.png",
-    "1797745247763-9e31670c-0665-440a-9d17-38f346748cc3.png",
-    "1797745112598-4de42955-48a7-44fe-93ca-d1dec053f189.png",
     "back-end.jpg",
     "front-end.jpg",
     "full-stack.png",
@@ -79,18 +71,11 @@ const publicationImages = {
   ],
 
  ai: [
-    "1797746558965-fc858967-0e72-49e9-a70b-eb871f6105b0.png",
-    "1797746254198-dddf1ecc-c743-4710-92c8-2f88af25e999.png",
-    "1797746207080-823422b3-caa4-4f1d-a088-5c78898e6e8d.png",
-    "1797746180737-79deba31-e7f3-4149-b25c-abacfb98ad7e.png",
-    "1797745629251-79deba31-e7f3-4149-b25c-abacfb98ad7e.png",
-    "1797745590789-11e6834c-31ad-47c5-9b97-dde67adf78bc.png",
   "ai-audit.jpg",
   "30-ai-medical-safety-governance-visual.jpg",
   "29-ai-medical-safety-governance.jpg",
   "26-ai-hallucination-control.jpg",
   "27-medical-ai-hallucination-control.jpg",
-  "28-clinical-reasoning-vs-medical-llm.jpg",
   "25-ai-medical-model-patient-safety.jpg",
   "24-ai-nuclear-medicine-imaging.jpg",
   "23-med-ai-clincal-ethics.jpg",
@@ -119,27 +104,23 @@ const publicationImages = {
 ],
 
   epic: [
-    "11-single-visit-vs-multi-visits.jpg",
+    "01-jhah-epic-nuclear-medicine-project.jpg",
     "10-accreditation-vs-ownership.jpg",
-    "09-mobile-epic-workflow.jpg",
-    "08-safety-box-digital-cabinet.jpg",
-    "07-nmis-integration-epic.jpg",
+    "02-nuclear-medicine-patient-care.jpg",
+    "03-nuclear-medicine-workflows.jpg",
+    "11-single-visit-vs-multi-visits.jpg",
     "06-disruptive-technology-jhah.jpg",
     "05-ui-ux-user-centred-design.jpg",
     "04-scrum-vs-kanban.jpg",
-    "03-nuclear-medicine-workflows.jpg",
-    "02-nuclear-medicine-patient-care.jpg",
-    "01-jhah-epic-nuclear-medicine-project.jpg",
+    "09-mobile-epic-workflow.jpg",
+    "07-nmis-integration-epic.jpg",
+    "08-safety-box-digital-cabinet.jpg",
   ],
 
   "nuclear-medicine": [
-    "1797745955641-f3895fec-f392-4a23-9343-318937a93246.png",
-    "1797745887934-570a0748-92d1-4d1f-a672-0eb05e5ced51.png",
-    "1797745859576-516ecc9b-6867-40f3-b1fb-63960343315d.png",
-    "1797745827540-96a3f78e-f5b5-479f-b035-a752de6e72fd.png",
-    "1797745800242-50eca3fd-04e3-4573-a253-395db8753d1f.png",
-    "1797745769356-43df2f91-f5aa-4180-9d3f-5f5e95890a4c.png",
+    "01-people-process-business-environment.jpg",
     "nm-multidisplinities.png",
+    "02-ai-nuclear-medicine-operations.jpg",
     "28-radiology-capital-asset-transfer.jpg",
     "27-verbal-vs-email-handover.jpg",
     "26-rapid-response-vs-code-blue.jpg",
@@ -164,10 +145,7 @@ const publicationImages = {
     "07-radiopharmaceutical-localization.jpg",
     "06-nmis-information-systems.jpg",
     "05-nuclear-medicine-centrifuge.jpg",
-    "04-radiopharmaceutical-quality-control.jpg",
     "03-nuclear-medicine-supply-chain.jpg",
-    "02-ai-nuclear-medicine-operations.jpg",
-    "01-people-process-business-environment.jpg",
   ],
 };
 
