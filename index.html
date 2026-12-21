@@ -309,6 +309,7 @@
 .publication-category-name{flex:1;font-size:clamp(17px,2.3vw,22px);font-weight:800;line-height:1.25;letter-spacing:.15px}
 .publication-category-arrow{color:var(--category-accent);font-size:19px;flex:0 0 24px;text-align:center}
 body:not(.publication-admin-mode) .category-section,body:not(.publication-admin-mode) .floating-category-nav,body:not(.publication-admin-mode) .gallery-heading,body:not(.publication-admin-mode) .channel-hero,body:not(.publication-admin-mode) .publication-intro p{display:none!important}
+body.publication-admin-mode:has(.publication-library) .category-section,body.publication-admin-mode:has(.publication-library) .floating-category-nav,body.publication-admin-mode:has(.publication-library) .gallery-heading,body.publication-admin-mode:has(.publication-library) .channel-hero{display:none!important}
 body:not(.publication-admin-mode) .publication-intro{padding:70px 20px 40px}
 @media(max-width:600px){.publication-library{padding:0 12px;gap:12px}.publication-category-link{padding:14px;gap:12px;min-height:80px;border-radius:14px}.publication-category-icon{flex-basis:42px;height:42px;font-size:18px}.publication-category-arrow{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.publication-category-link{transition:none}}
