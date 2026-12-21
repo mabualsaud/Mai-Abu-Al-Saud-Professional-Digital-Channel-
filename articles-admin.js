@@ -114,6 +114,7 @@
   const githubRequest = async (path, options = {}) => {
     const response = await fetch(`${apiRoot}${path}`, {
       ...options,
+      cache: "no-store",
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
@@ -431,15 +432,15 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       await writeFile(repository, legacyPath, redirect, `Redirect old ${folder} index`, legacy);
     }
   };
-  const refreshLibrary = async (repository, initialize = false) => {
+  const refreshLibrary = async (repository, initialize = false, publishedCategory = null) => {
     const currentIndex = await readFile(repository, categoryPagePath("leadership"));
     if (!initialize && !currentIndex && !(await readFile(repository, `articles/leadership/index.html`))) return;
-    const script = await readFile(repository, repository.scriptPath);
+    const scriptSource = publishedCategory ? publishedCategory.source : base64ToText((await readFile(repository, repository.scriptPath)).content);
     const urls = [`${officialBase}html/articles.html`];
     const lastModified = new Map();
     for (const folder of Object.keys(categoryNames)) {
-      const catalog = await loadCatalog(repository, folder);
-      await refreshCategory(repository, folder, base64ToText(script.content), catalog);
+      const catalog = publishedCategory?.folder === folder ? publishedCategory.catalog : await loadCatalog(repository, folder);
+      await refreshCategory(repository, folder, scriptSource, catalog);
       urls.push(`${officialBase}${categoryPagePath(folder)}`);
       for (const [filename, metadata] of Object.entries(catalog.entries)) {
         const url = `${officialBase}articles/${folder}/${encodePath(articlePageName(filename, metadata))}`;
@@ -523,6 +524,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     if (!galleryEntries(source, folder).has(filename)) source = addImageToGalleryScript(source, folder, filename);
     source = prioritizeGallery(source, folder);
     await writeFile(repository, repository.scriptPath, source, `Register ${folder} article image`, script);
+    return source;
   };
   const openArticleEditor = async (folder, filename, imageUrl, savedDraft = null) => {
     if (document.querySelector(".article-editor-dialog")) return;
@@ -690,14 +692,14 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
             sourceCover = await response.blob();
             await writeBinaryFile(repository, coverPath, sourceCover);
           }
-          await registerCover(repository, entry.folder, entry.filename);
+          const registeredGallery = await registerCover(repository, entry.folder, entry.filename);
           for (const attachment of entry.pendingAttachments) await writeBinaryFile(repository, `articles/${entry.folder}/attachments/${attachment.filename}`, attachment.file);
           const catalog = await loadCatalog(repository, entry.folder);
           await writeFile(repository, `articles/${entry.folder}/${pageName}`, renderArticle(repository, entry.folder, entry.filename, article), `Publish article: ${entry.title}`);
           const { bodyHtml, ...metadata } = article;
           catalog.entries[entry.filename] = metadata;
           await writeFile(repository, catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Register article: ${entry.title}`, catalog.file);
-          await refreshLibrary(repository, true);
+          await refreshLibrary(repository, true, { folder: entry.folder, source: registeredGallery, catalog });
         }
         if (draftSaved) { try { await draftRequest("delete", draftId); } catch (_) { /* Publication has already succeeded. */ } }
         previousAttachments = article.attachments; pendingAttachments = []; attachmentList();
