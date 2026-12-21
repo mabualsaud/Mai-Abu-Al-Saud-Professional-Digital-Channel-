@@ -66,7 +66,7 @@
   panel.className = "articles-admin-panel";
   panel.setAttribute("aria-labelledby", "articles-admin-title");
   panel.innerHTML = `
-    <h2 id="articles-admin-title">إدارة صور المقالات</h2>
+    <h2 id="articles-admin-title">إدارة المقالات والمحتوى</h2>
     <p>أدخلي رمز GitHub الخاص بك. سيبقى الرمز في هذه الجلسة فقط ولن يظهر لزوار الموقع.</p>
     <div class="admin-login-row">
       <input class="admin-token-input" type="password" autocomplete="off"
@@ -82,7 +82,18 @@
   `;
 
   const firstCategory = document.querySelector(".category-section");
-  firstCategory?.parentNode.insertBefore(panel, firstCategory);
+  const staticGallery = document.querySelector(".cards[data-publication-gallery]");
+  const panelAnchor = firstCategory || staticGallery;
+  if (panelAnchor) panelAnchor.parentNode.insertBefore(panel, panelAnchor);
+  else (document.querySelector("main") || document.body).prepend(panel);
+  if (document.querySelector(".publication-library")) {
+    document.querySelectorAll(".category-section,.floating-category-nav,.gallery-heading,.channel-hero").forEach((element) => { element.style.display = "none"; });
+  }
+  if (staticGallery) {
+    const adminStyle = document.createElement("style");
+    adminStyle.textContent = `.articles-admin-panel{margin:24px 0;padding:20px;border:1px solid #334155;border-radius:16px;background:#0b1528;color:#fff;direction:rtl}.articles-admin-panel h2{margin:0 0 10px;font-size:22px}.articles-admin-panel p{color:#cbd5e1;margin:0 0 14px}.admin-login-row{display:flex;gap:8px;flex-wrap:wrap}.admin-token-input{flex:1;min-width:160px;padding:12px;border:1px solid #475569;border-radius:8px;background:#111f34;color:#fff;font:inherit;direction:ltr}.admin-login-button,.category-upload-button{padding:10px 15px;border:1px solid #38bdf8;border-radius:10px;background:#12334b;color:#e0f2fe;font:inherit;font-weight:700;cursor:pointer;margin:4px}.admin-login-button[hidden],.admin-login-row[hidden]{display:none!important}.admin-login-button:disabled,.category-upload-button:disabled{opacity:.6;cursor:wait}.admin-status{margin-top:10px;color:#7dd3fc}.admin-status.is-error{color:#fca5a5}.card .article-edit-button{align-self:stretch;margin:10px 12px 14px}.category-admin-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}`;
+    document.head.appendChild(adminStyle);
+  }
 
   const tokenInput = panel.querySelector(".admin-token-input");
   const loginButton = panel.querySelector(".admin-login-button");
@@ -313,7 +324,8 @@
       const readLink = article ? `<a class="read-full-article" href="${articleUrl}" aria-label="${escapeHtml(`${readLabel}: ${title}`)}"><span>${readLabel}</span><span aria-hidden="true">→</span></a>` : "";
       return `<li class="card"><a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy"></a>${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${readLink}</div>` : ""}</li>`;
     }).join("\n");
-    return htmlDocument({ title: `${category} | Mai Abu Al Saud`, description: description?.en || `Professional articles and visual insights on ${category} by Mai Abu Al Saud.`, canonical: `${officialBase}${categoryPagePath(folder)}`, body: `${categoryNavigation(repository, folder)}<h1>${escapeHtml(category)}</h1>${projectLink}<p class="byline">Mai Abu Al Saud · ${files.size} publications and visuals</p>${introduction}<ul class="cards">${cards}</ul>` });
+    const adminScript = isChannelRepository(repository) ? "../articles-admin.js" : "../js/articles-admin.js";
+    return htmlDocument({ title: `${category} | Mai Abu Al Saud`, description: description?.en || `Professional articles and visual insights on ${category} by Mai Abu Al Saud.`, canonical: `${officialBase}${categoryPagePath(folder)}`, body: `${categoryNavigation(repository, folder)}<h1>${escapeHtml(category)}</h1>${projectLink}<p class="byline">Mai Abu Al Saud · ${files.size} publications and visuals</p>${introduction}<ul class="cards" data-publication-gallery="${folder}">${cards}</ul><script src="${adminScript}?v=20261221-category-admin"></script>` });
   };
   const renderArticle = (repository, folder, filename, article) => {
     const path = `articles/${folder}/${encodePath(articlePageName(filename, article))}`;
@@ -351,6 +363,7 @@
 .publication-category-name{flex:1;font-size:clamp(17px,2.3vw,22px);font-weight:800;line-height:1.25;letter-spacing:.15px}
 .publication-category-arrow{color:var(--category-accent);font-size:19px;flex:0 0 24px;text-align:center}
 body:not(.publication-admin-mode) .category-section,body:not(.publication-admin-mode) .floating-category-nav,body:not(.publication-admin-mode) .gallery-heading,body:not(.publication-admin-mode) .channel-hero,body:not(.publication-admin-mode) .publication-intro p{display:none!important}
+body.publication-admin-mode:has(.publication-library) .category-section,body.publication-admin-mode:has(.publication-library) .floating-category-nav,body.publication-admin-mode:has(.publication-library) .gallery-heading,body.publication-admin-mode:has(.publication-library) .channel-hero{display:none!important}
 body:not(.publication-admin-mode) .publication-intro{padding:70px 20px 40px}
 @media(max-width:600px){.publication-library{padding:0 12px;gap:12px}.publication-category-link{padding:14px;gap:12px;min-height:80px;border-radius:14px}.publication-category-icon{flex-basis:42px;height:42px;font-size:18px}.publication-category-arrow{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.publication-category-link{transition:none}}
@@ -846,6 +859,30 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
   };
 
   const showUploadTools = () => {
+    if (staticGallery) {
+      const folder = staticGallery.dataset.publicationGallery;
+      const tools = document.createElement("div");
+      tools.className = "category-admin-tools";
+      tools.innerHTML = `<input type="file" accept="image/*" hidden><button class="category-upload-button" type="button">رفع صورة لهذا القسم</button>`;
+      const input = tools.querySelector("input");
+      const button = tools.querySelector("button");
+      button.addEventListener("click", () => input.click());
+      input.addEventListener("change", () => { if (input.files[0]) uploadImage(folder, input.files[0], button); input.value = ""; });
+      panel.appendChild(tools);
+      staticGallery.querySelectorAll(".card").forEach((card) => {
+        const image = card.querySelector("img");
+        if (!image || card.querySelector(".article-edit-button")) return;
+        const filename = decodeURIComponent(new URL(image.src).pathname.split("/").pop());
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "category-upload-button article-edit-button";
+        edit.textContent = "إضافة / تعديل المقال";
+        edit.addEventListener("click", () => openArticleEditor(folder, filename, image.src));
+        card.appendChild(edit);
+      });
+      return;
+    }
+    if (document.querySelector(".publication-library")) return;
     document.querySelectorAll("[data-gallery]").forEach((gallery) => {
       const folder = gallery.dataset.gallery;
       const titleRow = gallery.closest(".category-section")?.querySelector(".category-title-row");
@@ -916,8 +953,12 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       });
       sessionStorage.setItem(tokenStorageKey, token);
       panel.querySelector(".admin-login-row").hidden = true;
-      setStatus(`تم تسجيل الدخول باسم ${user.login}. يمكنك الآن رفع الصور داخل الأقسام.`);
+      setStatus(`تم تسجيل الدخول باسم ${user.login}. يمكنك نشر مقال جديد أو فتح أحد الأقسام لإضافة نص إلى صورة موجودة.`);
       showUploadTools();
+      document.querySelectorAll(".publication-library .publication-category-link, .article-section-navigation a").forEach((link) => {
+        const url = new URL(link.href, location.href);
+        if (url.origin === location.origin) { url.searchParams.set("admin", "1"); link.href = url.href; }
+      });
       syncButton.hidden = false;
       libraryButton.hidden = false;
       writeButton.hidden = false;
