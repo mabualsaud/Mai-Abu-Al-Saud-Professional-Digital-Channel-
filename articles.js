@@ -13,7 +13,6 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
-    "1797746028966-81446d2f-f947-478d-96e3-70222b1a2a10.png",
     "1797867666611-81446d2f-f947-478d-96e3-70222b1a2a10.png",
     "1797745048048-17434cc9-b255-4249-bcd9-70f8e9359f4f.png",
     "change-mangement.png",
