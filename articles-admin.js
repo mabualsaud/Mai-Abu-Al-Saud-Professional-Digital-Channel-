@@ -264,12 +264,23 @@
     for (const character of filename) hash = (Math.imul(hash, 31) + character.codePointAt(0)) >>> 0;
     return `${slug}-${hash.toString(36)}.html`;
   };
+  const isArticleMediaPath = (path) => typeof path === "string" && /^media\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp|gif|avif)$/i.test(path);
   const sanitizeArticleHtml = (html) => {
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const allowed = new Set(["P", "DIV", "BR", "H2", "H3", "H4", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "A", "HR"]);
+    const allowed = new Set(["P", "DIV", "BR", "H2", "H3", "H4", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "A", "HR", "IMG"]);
     for (const element of [...doc.body.querySelectorAll("*")]) {
       if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "TEMPLATE"].includes(element.tagName)) { element.remove(); continue; }
       if (!allowed.has(element.tagName)) { element.replaceWith(...element.childNodes); continue; }
+      if (element.tagName === "IMG") {
+        const reference = element.getAttribute("data-article-image") || element.getAttribute("src");
+        const alt = element.getAttribute("alt") || "";
+        if (!isArticleMediaPath(reference)) { element.remove(); continue; }
+        for (const attribute of [...element.attributes]) element.removeAttribute(attribute.name);
+        element.setAttribute("src", reference);
+        element.setAttribute("alt", alt);
+        element.setAttribute("loading", "lazy");
+        continue;
+      }
       const href = element.tagName === "A" ? element.getAttribute("href") : null;
       for (const attribute of [...element.attributes]) element.removeAttribute(attribute.name);
       if (href && /^https?:\/\//i.test(href)) { element.setAttribute("href", href); element.setAttribute("rel", "noopener noreferrer"); }
@@ -351,9 +362,10 @@
   const categoryNavigationStyle = `.article-section-navigation{display:flex;flex-direction:column;gap:15px;margin:0 0 34px;padding:16px 0 20px;border-bottom:1px solid #334155}.article-index-link{align-self:flex-start;color:#7dd3fc;font-size:15px;font-weight:750;text-decoration:none}.article-section-links{display:flex;flex-wrap:wrap;gap:9px}.article-section-links a{padding:9px 13px;border:1px solid #34465c;border-radius:10px;color:#d8e2f1;background:#0b1528;text-decoration:none;font-size:14px;font-weight:650;line-height:1.4;transition:background .2s,color .2s,border-color .2s}.article-section-links a.is-current{color:#fff;background:#12334b;border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf833}.article-section-links a:hover,.article-section-links a:focus-visible,.article-index-link:hover,.article-index-link:focus-visible{color:#7dd3fc;border-color:#7dd3fc;outline:2px solid #7dd3fc;outline-offset:2px}@media(max-width:600px){.article-section-navigation{margin-bottom:24px}.article-section-links{gap:7px}.article-section-links a{font-size:13px;padding:8px 10px}}@media(prefers-reduced-motion:reduce){.article-section-links a{transition:none}}`;
   const epicProjectLinkStyle = `.category-project-link{margin:20px 0 26px}.epic-project-button{display:flex;align-items:center;justify-content:space-between;gap:22px;width:min(100%,600px);min-height:82px;padding:18px 24px;border:1px solid transparent;border-radius:18px;background:linear-gradient(120deg,#1b1424,#101f3a 64%,#102b42) padding-box,linear-gradient(110deg,#ed5252,#d4af37 48%,#38bdf8) border-box;box-shadow:0 16px 34px #0005,0 0 28px #38bdf81a;color:#f8fafc;text-decoration:none;transition:transform .25s,box-shadow .25s}.epic-project-button:hover,.epic-project-button:focus-visible{transform:translateY(-3px);box-shadow:0 18px 40px #0008,0 0 30px #38bdf838;outline:2px solid #7dd3fc;outline-offset:3px}.epic-project-button strong{display:block;font-size:clamp(17px,2.2vw,22px);line-height:1.35;color:#fff}.epic-project-button small{display:block;margin-top:5px;color:#d7c998;font-size:14px;line-height:1.4}.epic-project-arrow{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid #74d4fd;border-radius:50%;color:#7dd3fc;background:#0b1528;font-size:24px;transition:transform .25s}.epic-project-button:hover .epic-project-arrow{transform:translateX(3px)}@media(max-width:600px){.epic-project-button{padding:15px 16px;gap:12px;min-height:76px}.epic-project-arrow{flex-basis:35px;height:35px;font-size:20px}}@media(prefers-reduced-motion:reduce){.epic-project-button,.epic-project-arrow{transition:none}}`;
   const articleAuthorStyle = `.article-author-byline{margin:18px 0 24px;padding:16px 0;border-bottom:1px solid #334155;line-height:1.6}.article-author-byline a{display:inline-grid;gap:3px;color:#e2c66c;font-weight:750;text-decoration:none}.article-author-byline a:hover,.article-author-byline a:focus-visible{text-decoration:underline}.article-author-byline .author-name{display:block;font-size:clamp(16px,2vw,21px)}.article-author-byline .article-publication-date{display:block;margin-top:10px;color:#a8b8d0;font-size:15px}`;
+  const articleMediaStyle = `.article-body img{display:block;max-width:100%;width:auto;height:auto;max-height:800px;object-fit:contain;margin:25px auto;border-radius:12px;background:#0b1528;box-shadow:0 10px 24px #0003}`;
   const articleAuthorByline = (article) => `<p class="byline article-author-byline"><a href="${articleAuthor.url}" rel="author"><span class="author-name" lang="ar" dir="rtl">م. مي عبدالله حسن أبو السعود</span><span class="author-name" lang="en" dir="ltr">Eng. ${escapeHtml(articleAuthor.name)}</span></a><span class="article-publication-date"><time datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>${article.specialty ? ` · ${escapeHtml(article.specialty)}` : ""}</span></p>`;
   const htmlDocument = ({ title, description, canonical, language = "en", keywords = [], structuredData, body }) => `<!doctype html>
-<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}${articleAuthorStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main></body></html>`;
+<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}${articleAuthorStyle}${articleMediaStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main></body></html>`;
   const loadCatalog = async (repository, folder) => {
     const path = `articles/${folder}/catalog.json`;
     const file = await readFile(repository, path);
@@ -589,7 +601,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
   });
 
   const validateAsset = (file, imageOnly = false) => {
-    const extensions = imageOnly ? /\.(?:png|jpe?g|webp|gif|avif)$/i : /\.(?:png|jpe?g|webp|gif|avif|pdf|txt|docx)$/i;
+    const extensions = imageOnly ? /\.(?:png|jpe?g|webp|gif|avif)$/i : /\.(?:pdf|txt|docx)$/i;
     if (!extensions.test(file.name) || file.size > 10 * 1024 * 1024 || file.size === 0) {
       throw new Error("اختاري ملفًا مدعومًا لا يتجاوز 10 MB.");
     }
@@ -641,6 +653,9 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     let coverName = savedDraft?.filename || filename || "";
     let previousAttachments = savedDraft?.attachments || [];
     let pendingAttachments = savedDraft?.pendingAttachments || [];
+    let inlineImages = savedDraft?.inlineImages || [];
+    const inlinePreviewUrls = new Map();
+    let imageInsertionRange = null;
     let pageName = savedDraft?.page || "";
     let previewUrl = "";
     const dialog = document.createElement("dialog");
@@ -651,15 +666,16 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
 <label>عنوان المقال<input name="title" required maxlength="300" dir="auto" placeholder="Article title"></label>
 <div class="editor-grid"><label>التصنيف<select name="category">${Object.entries(categoryNames).map(([key, name]) => `<option value="${key}">${escapeHtml(name)}</option>`).join("")}</select></label><label>التخصص<input name="specialty" maxlength="150" dir="auto" placeholder="e.g. Clinical AI Safety"></label><label>لغة المقال<select name="language"><option value="en">English</option><option value="ar">العربية</option></select></label><label>تاريخ النشر<input name="date" type="date" required></label></div>
 <label>الصورة الرئيسية<img data-cover-preview alt="صورة المقال" style="display:block;width:100%;max-height:240px;object-fit:contain;margin:10px 0" hidden><input name="cover" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" ${existingImage ? "hidden" : ""}></label>
-<label id="rich-text-label">نص المقال</label><div class="toolbar" role="toolbar" aria-label="تنسيق النص"><button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button><button type="button" data-command="formatBlock" data-value="h2">H2</button><button type="button" data-command="formatBlock" data-value="h3">H3</button><button type="button" data-command="insertUnorderedList">• List</button><button type="button" data-command="insertOrderedList">1. List</button><button type="button" data-command="formatBlock" data-value="blockquote">Quote</button><button type="button" data-command="createLink">Link</button><button type="button" data-command="removeFormat">Clear</button></div><div data-body contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rich-text-label" dir="auto"></div>
+<label id="rich-text-label">نص المقال</label><div class="toolbar" role="toolbar" aria-label="تنسيق النص"><button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button><button type="button" data-command="formatBlock" data-value="h2">H2</button><button type="button" data-command="formatBlock" data-value="h3">H3</button><button type="button" data-command="insertUnorderedList">• List</button><button type="button" data-command="insertOrderedList">1. List</button><button type="button" data-command="formatBlock" data-value="blockquote">Quote</button><button type="button" data-command="createLink">Link</button><button type="button" data-insert-image style="border-color:#38bdf8;color:#bae6fd">إدراج صورة داخل المقال</button><button type="button" data-command="removeFormat">Clear</button></div><input name="inlineImage" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" hidden><div data-body contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rich-text-label" dir="auto"></div>
 <label>تحميل النص من ملف TXT<input name="textFile" type="file" accept=".txt,text/plain"></label>
-<label>المرفقات (PDF، صور، TXT، DOCX)<input name="attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.avif,.txt,.docx"></label><div data-attachment-list></div>
+<label>المرفقات (PDF، TXT، DOCX)<input name="attachments" type="file" multiple accept=".pdf,.txt,.docx"></label><div data-attachment-list></div>
 <label>الكلمات المفتاحية (Keywords)<input name="keywords" maxlength="500" dir="auto" placeholder="Artificial Intelligence, EPIC, Nuclear Medicine"></label><label>وصف المقال لمحركات البحث (Meta Description)<textarea name="description" maxlength="300" rows="3" dir="auto" placeholder="اختياري، يُولّد تلقائيًا من النص إذا ترك فارغًا"></textarea></label><label>رابط المقال الأصلي في LinkedIn<input name="linkedinUrl" type="url" dir="ltr" placeholder="https://www.linkedin.com/..."></label>
 <div data-preview class="editor-preview" hidden></div><p role="status" aria-live="polite"></p><div class="editor-actions"><button type="button" class="admin-login-button" data-preview-button>معاينة</button><button type="button" class="admin-login-button" data-save>حفظ كمسودة</button><button class="admin-login-button" type="submit">نشر المقال في المواقع الثلاثة</button><button class="admin-login-button" type="button" data-cancel>إغلاق</button></div></form>`;
     document.body.appendChild(dialog);
     const form = dialog.querySelector("form");
     const editor = form.querySelector("[data-body]");
     const preview = form.querySelector("[data-preview]");
+    dialog.querySelector("style").textContent += `.article-editor-dialog [data-body] img,.article-editor-dialog [data-preview] img{display:block;width:auto;height:auto;max-width:100%;max-height:420px;object-fit:contain;margin:16px auto;border-radius:10px;}`;
     const coverPreview = form.querySelector("[data-cover-preview]");
     const statusLine = form.querySelector('[role="status"]');
     const publishButton = form.querySelector('[type="submit"]');
@@ -673,6 +689,20 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       const url = previewUrl || imageUrl || savedDraft?.imageUrl || "";
       coverPreview.hidden = !url;
       if (url) coverPreview.src = url;
+    };
+    const inlineImagePreviewUrl = (asset) => {
+      if (!inlinePreviewUrls.has(asset.filename)) inlinePreviewUrls.set(asset.filename, URL.createObjectURL(asset.file));
+      return inlinePreviewUrls.get(asset.filename);
+    };
+    const hydrateInlineImages = (container) => {
+      for (const image of container.querySelectorAll("img")) {
+        const reference = image.getAttribute("data-article-image") || image.getAttribute("src");
+        if (!isArticleMediaPath(reference)) continue;
+        const filename = reference.split("/").pop();
+        const pending = inlineImages.find((asset) => asset.filename === filename);
+        image.setAttribute("data-article-image", reference);
+        image.src = pending ? inlineImagePreviewUrl(pending) : `${officialBase}articles/${form.elements.category.value}/${encodePath(reference)}`;
+      }
     };
     const attachmentList = () => {
       const list = form.querySelector("[data-attachment-list]");
@@ -696,15 +726,21 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       form.elements.description.value = entry.description || "";
       form.elements.linkedinUrl.value = entry.linkedinUrl || "";
       editor.innerHTML = sanitizeArticleHtml(entry.bodyHtml || "");
+      hydrateInlineImages(editor);
       editor.dir = form.elements.language.value === "ar" ? "rtl" : "ltr";
       showCover(); attachmentList();
     };
-    const readForm = () => ({ id: draftId, existingImage, folder: form.elements.category.value, filename: coverName, imageUrl: imageUrl || savedDraft?.imageUrl || "", coverFile, title: form.elements.title.value.trim(), bodyHtml: sanitizeArticleHtml(editor.innerHTML), specialty: form.elements.specialty.value.trim(), language: form.elements.language.value, datePublished: form.elements.date.value, keywords: [...new Set(form.elements.keywords.value.split(/[,،]/).map((word) => word.trim()).filter(Boolean))], description: form.elements.description.value.trim(), linkedinUrl: form.elements.linkedinUrl.value.trim(), attachments: previousAttachments, pendingAttachments, page: pageName, updatedAt: new Date().toISOString() });
+    const readForm = () => {
+      const bodyHtml = sanitizeArticleHtml(editor.innerHTML);
+      const bodyDoc = new DOMParser().parseFromString(bodyHtml, "text/html");
+      const usedMedia = new Set([...bodyDoc.body.querySelectorAll("img[src]")].map((image) => image.getAttribute("src")));
+      return { id: draftId, existingImage, folder: form.elements.category.value, filename: coverName, imageUrl: imageUrl || savedDraft?.imageUrl || "", coverFile, title: form.elements.title.value.trim(), bodyHtml, specialty: form.elements.specialty.value.trim(), language: form.elements.language.value, datePublished: form.elements.date.value, keywords: [...new Set(form.elements.keywords.value.split(/[,،]/).map((word) => word.trim()).filter(Boolean))], description: form.elements.description.value.trim(), linkedinUrl: form.elements.linkedinUrl.value.trim(), attachments: previousAttachments, pendingAttachments, inlineImages: inlineImages.filter((asset) => usedMedia.has(`media/${asset.filename}`)), page: pageName, updatedAt: new Date().toISOString() };
+    };
     form.elements.category.disabled = existingImage;
     fillForm(savedDraft || {});
     closeButton.onclick = () => dialog.close();
     dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
-    dialog.addEventListener("close", () => { if (previewUrl) URL.revokeObjectURL(previewUrl); dialog.remove(); });
+    dialog.addEventListener("close", () => { if (previewUrl) URL.revokeObjectURL(previewUrl); inlinePreviewUrls.forEach((url) => URL.revokeObjectURL(url)); dialog.remove(); });
     form.elements.language.onchange = () => { editor.dir = form.elements.language.value === "ar" ? "rtl" : "ltr"; };
     form.querySelectorAll("[data-command]").forEach((button) => {
       button.addEventListener("mousedown", (event) => event.preventDefault());
@@ -715,6 +751,42 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         editor.focus(); document.execCommand(command, false, value || null);
       });
     });
+    const insertImageButton = form.querySelector("[data-insert-image]");
+    insertImageButton.addEventListener("mousedown", (event) => event.preventDefault());
+    insertImageButton.onclick = () => {
+      const selection = window.getSelection();
+      imageInsertionRange = selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer) ? selection.getRangeAt(0).cloneRange() : null;
+      form.elements.inlineImage.click();
+    };
+    form.elements.inlineImage.onchange = (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        validateAsset(file, true);
+        const alt = window.prompt("وصف الصورة لمحركات البحث والقارئ (اختياري)", "") || "";
+        const asset = { filename: `${crypto.randomUUID()}-${safeFilename(file.name)}`, file };
+        inlineImages.push(asset);
+        const image = document.createElement("img");
+        image.setAttribute("data-article-image", `media/${asset.filename}`);
+        image.src = inlineImagePreviewUrl(asset);
+        image.alt = alt;
+        editor.focus();
+        const range = imageInsertionRange && editor.contains(imageInsertionRange.commonAncestorContainer) ? imageInsertionRange : document.createRange();
+        if (range !== imageInsertionRange) { range.selectNodeContents(editor); range.collapse(false); }
+        else range.collapse(false);
+        range.insertNode(image);
+        range.setStartAfter(image);
+        range.collapse(true);
+        const lineBreak = document.createElement("br");
+        range.insertNode(lineBreak);
+        range.setStartAfter(lineBreak);
+        range.collapse(true);
+        const selection = window.getSelection();
+        selection.removeAllRanges(); selection.addRange(range);
+        statusLine.textContent = "تم إدراج الصورة داخل نص المقال.";
+      } catch (error) { statusLine.textContent = error.message; }
+      finally { event.target.value = ""; imageInsertionRange = null; }
+    };
     editor.addEventListener("paste", (event) => {
       event.preventDefault();
       const pasted = event.clipboardData.getData("text/html");
@@ -743,6 +815,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     form.querySelector("[data-preview-button]").onclick = () => {
       const entry = readForm();
       preview.innerHTML = `<h2>${escapeHtml(entry.title || "معاينة المقال")}</h2><p>${escapeHtml(entry.description || plainArticleText(entry.bodyHtml).slice(0, 155))}</p><div dir="${entry.language === "ar" ? "rtl" : "ltr"}">${entry.bodyHtml}</div>`;
+      hydrateInlineImages(preview);
       preview.hidden = !preview.hidden;
     };
     saveButton.onclick = async () => {
@@ -760,7 +833,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         catch (_) { statusLine.textContent = "المسودات المحلية غير متاحة في هذا المتصفح."; }
       }
       if (localDraft) {
-        coverFile = localDraft.coverFile || null; coverName = localDraft.filename; previousAttachments = localDraft.attachments || []; pendingAttachments = localDraft.pendingAttachments || []; pageName = localDraft.page || ""; fillForm(localDraft);
+        coverFile = localDraft.coverFile || null; coverName = localDraft.filename; previousAttachments = localDraft.attachments || []; pendingAttachments = localDraft.pendingAttachments || []; inlineImages = localDraft.inlineImages || []; pageName = localDraft.page || ""; fillForm(localDraft);
       } else if (existingImage) {
         const catalog = await loadCatalog(repositories[0], folder);
         const previous = catalog.entries[filename];
@@ -808,6 +881,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
           }
           const registeredGallery = await registerCover(repository, entry.folder, entry.filename);
           for (const attachment of entry.pendingAttachments) await writeBinaryFile(repository, `articles/${entry.folder}/attachments/${attachment.filename}`, attachment.file);
+          for (const asset of entry.inlineImages) await writeBinaryFile(repository, `articles/${entry.folder}/media/${asset.filename}`, asset.file);
           const catalog = await loadCatalog(repository, entry.folder);
           await writeFile(repository, `articles/${entry.folder}/${pageName}`, renderArticle(repository, entry.folder, entry.filename, article), `Publish article: ${entry.title}`);
           const { bodyHtml, ...metadata } = article;
