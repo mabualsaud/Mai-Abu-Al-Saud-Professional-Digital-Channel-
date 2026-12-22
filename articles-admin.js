@@ -79,6 +79,7 @@
     <button class="admin-login-button admin-write-button" type="button" hidden>Write an Article</button>
     <button class="admin-login-button admin-drafts-button" type="button" hidden>المسودات</button>
     <button class="admin-login-button admin-author-button" type="button" hidden>تحديث بيانات المؤلف للمقالات السابقة</button>
+    <button class="admin-login-button admin-shorten-button" type="button" hidden>اختصار روابط المقالات السابقة</button>
     <button class="admin-login-button admin-logout-button" type="button" hidden>تسجيل الخروج</button>
     <div class="admin-status" role="status" aria-live="polite"></div>
   `;
@@ -104,6 +105,7 @@
   const writeButton = panel.querySelector(".admin-write-button");
   const draftsButton = panel.querySelector(".admin-drafts-button");
   const authorButton = panel.querySelector(".admin-author-button");
+  const shortenButton = panel.querySelector(".admin-shorten-button");
   const logoutButton = panel.querySelector(".admin-logout-button");
   logoutButton.addEventListener("click", () => { sessionStorage.removeItem(tokenStorageKey); window.location.reload(); });
   const status = panel.querySelector(".admin-status");
@@ -259,7 +261,9 @@
   const articleFilename = (filename) => `${filename}.html`;
   const articlePageName = (filename, metadata = {}) => metadata.page || articleFilename(filename);
   const createArticlePageName = (title, filename) => {
-    const slug = title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 90) || "article";
+    const arabicLetters = { "ا": "a", "ب": "b", "ت": "t", "ث": "th", "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh", "ر": "r", "ز": "z", "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ي": "y", "ى": "a", "ة": "h", "ء": "" };
+    const readable = [...title.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")].map((letter) => arabicLetters[letter] ?? letter).join("");
+    const slug = readable.replace(/[^a-z0-9]+/g, "-").split("-").filter(Boolean).slice(0, 4).join("-").slice(0, 32).replace(/-+$/, "") || "article";
     let hash = 0;
     for (const character of filename) hash = (Math.imul(hash, 31) + character.codePointAt(0)) >>> 0;
     return `${slug}-${hash.toString(36)}.html`;
@@ -334,10 +338,17 @@
     const content = JSON.stringify([...excludedPublicationImages].sort(), null, 2) + "\n";
     for (const repository of repositories) await writeFile(repository, galleryExclusionsPath, content, "Update excluded publication images");
   };
+  const removeImageFromCategory = (source, folder, filename) => {
+    const key = galleryKeys[folder].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = filename.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const array = new RegExp(`(^[ \\t]*${key}\\s*:\\s*\\[)([\\s\\S]*?)(\\])(?=\\s*,?\\s*$)`, "m");
+    const entry = new RegExp(`^[ \\t]*"${escaped}",?[ \\t]*\\r?\\n`, "gm");
+    return source.replace(array, (_, start, body, end) => start + body.replace(entry, "") + end);
+  };
   const removeExcludedReferences = (source) => {
     for (const path of excludedPublicationImages) {
-      const filename = path.split("/").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      source = source.replace(new RegExp(`^[ \\t]*"${filename}",?[ \\t]*\\r?\\n`, "gm"), "");
+      const [, folder, filename] = path.split("/");
+      source = removeImageFromCategory(source, folder, filename);
     }
     return source;
   };
@@ -570,6 +581,70 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     }
     if (initialize || !currentIndex) await updateLibraryIndex(repository);
   };
+  const isShortArticlePage = (page) => /^[a-z0-9-]{1,45}\.html$/i.test(page);
+  const relocateArticleDocument = (source, folder, newPage) => {
+    const canonical = `${officialBase}articles/${folder}/${encodePath(newPage)}`;
+    const schema = /(<script\b[^>]*type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/i;
+    const match = source.match(schema);
+    if (!match) throw new Error("Missing article structured data");
+    const metadata = JSON.parse(match[2]);
+    if (metadata["@type"] !== "Article") throw new Error("Unexpected article structured data");
+    metadata.mainEntityOfPage = canonical;
+    if (metadata.url) metadata.url = canonical;
+    return source.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${escapeHtml(canonical)}">`).replace(schema, (_, start, body, end) => `${start}${JSON.stringify(metadata).replace(/</g, "\\u003c")}${end}`);
+  };
+  const shortenPublishedLinks = async () => {
+    if (!window.confirm("اختصار روابط المقالات السابقة في المواقع الثلاثة؟ ستبقى الروابط القديمة صالحة وتحول الزائر إلى الرابط الجديد.")) return;
+    shortenButton.disabled = true;
+    let migrated = 0;
+    try {
+      for (const folder of Object.keys(categoryNames)) {
+        const catalogs = await Promise.all(repositories.map((repository) => loadCatalog(repository, folder)));
+        const filenames = new Set(catalogs.flatMap((catalog) => Object.keys(catalog.entries)));
+        const modifiedCatalogs = new Set();
+        for (const filename of filenames) {
+          const available = catalogs.map((catalog, index) => ({ index, article: catalog.entries[filename] })).filter((entry) => entry.article);
+          if (available.every(({ article }) => isShortArticlePage(articlePageName(filename, article)))) continue;
+          const preferred = available.find(({ article }) => isShortArticlePage(articlePageName(filename, article)));
+          const newPage = preferred ? articlePageName(filename, preferred.article) : createArticlePageName(available[0].article.title, filename);
+          for (const catalog of catalogs) {
+            if (Object.entries(catalog.entries).some(([image, metadata]) => image !== filename && articlePageName(image, metadata).toLowerCase() === newPage.toLowerCase())) throw new Error(`Short URL already in use: ${newPage}`);
+          }
+          for (const { index, article } of available) {
+            const repository = repositories[index];
+            const oldPage = articlePageName(filename, article);
+            if (oldPage === newPage) continue;
+            if (!/^[^/\\]+\.html$/i.test(oldPage)) throw new Error("Invalid existing article URL");
+            setStatus(`جارٍ اختصار رابط المقال في ${repository.name}…`);
+            const oldPath = `articles/${folder}/${oldPage}`;
+            const newPath = `articles/${folder}/${newPage}`;
+            const [oldFile, newFile] = await Promise.all([readFile(repository, oldPath), readFile(repository, newPath)]);
+            const coverMarker = `<img class="cover" src="${escapeHtml(encodePath(filename))}"`;
+            if (newFile && !base64ToText(newFile.content).includes(coverMarker)) throw new Error(`Short URL already exists: ${newPage}`);
+            const oldSource = oldFile ? base64ToText(oldFile.content) : "";
+            const articleSource = oldSource.includes(coverMarker) ? oldSource : newFile ? base64ToText(newFile.content) : "";
+            if (!articleSource) throw new Error(`Missing article: ${oldPage}`);
+            await writeFile(repository, newPath, relocateArticleDocument(articleSource, folder, newPage), `Publish shortened article URL: ${newPage}`, newFile);
+            const target = encodePath(newPage);
+            const redirect = `<!doctype html><html lang="${article.language === "ar" ? "ar" : "en"}"><head><meta charset="utf-8"><title>${escapeHtml(article.title)}</title><link rel="canonical" href="${officialBase}articles/${folder}/${target}"><meta http-equiv="refresh" content="0; url=${target}"></head><body><a href="${target}">${article.language === "ar" ? "انتقل إلى المقال" : "Continue to the article"}</a></body></html>`;
+            await writeFile(repository, oldPath, redirect, "Redirect previous article URL", oldFile);
+            catalogs[index].entries[filename] = { ...article, page: newPage };
+            modifiedCatalogs.add(index);
+            await removeFromMasterSitemap(repository, `${officialBase}articles/${folder}/${encodePath(oldPage)}`);
+            migrated++;
+          }
+        }
+        for (const index of modifiedCatalogs) {
+          const catalog = catalogs[index];
+          await writeFile(repositories[index], catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Register shortened ${folder} article URLs`, catalog.file);
+        }
+      }
+      for (const repository of repositories) await refreshLibrary(repository, true);
+      setStatus(migrated ? `تم اختصار ${migrated} رابطًا مع الحفاظ على الروابط القديمة وتحديث الفهارس.` : "روابط المقالات الحالية مختصرة بالفعل.");
+    } catch (error) { setStatus(`تعذر إكمال اختصار الروابط: ${error.message}. يمكنك إعادة المحاولة.`, true); }
+    finally { shortenButton.disabled = false; }
+  };
+  shortenButton.addEventListener("click", shortenPublishedLinks);
   libraryButton.addEventListener("click", async () => {
     libraryButton.disabled = true;
     try {
@@ -637,17 +712,42 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       body: JSON.stringify({ message: `Publish asset ${path.split("/").pop()}`, content: bytesToBase64(bytes), branch: defaultBranches.get(repository.name), ...(current ? { sha: current.sha } : {}) }),
     });
   };
-  const registerCover = async (repository, folder, filename) => {
+  const copyArticleAsset = async (repository, sourcePath, targetPath) => {
+    let sourceRepository = repository;
+    let source = await readFile(repository, sourcePath);
+    if (!source) { sourceRepository = repositories[0]; source = await readFile(sourceRepository, sourcePath); }
+    if (!source) throw new Error(`Missing article asset: ${sourcePath}`);
+    const target = await readFile(repository, targetPath);
+    if (target?.sha === source.sha) return;
+    if (target) throw new Error(`An image or attachment with a different content already exists: ${targetPath}`);
+    const blob = await githubRequest(`${repositoryRoot(sourceRepository)}/git/blobs/${source.sha}`);
+    await githubRequest(`${repositoryRoot(repository)}/contents/${encodePath(targetPath)}`, {
+      method: "PUT",
+      body: JSON.stringify({ message: `Copy article asset ${targetPath.split("/").pop()}`, content: blob.content.replace(/\s/g, ""), branch: defaultBranches.get(repository.name) }),
+    });
+  };
+  const registerCover = async (repository, folder, filename, previousFolder = null) => {
     const script = await readFile(repository, repository.scriptPath);
     let source = base64ToText(script.content);
+    if (previousFolder && previousFolder !== folder) source = removeImageFromCategory(source, previousFolder, filename);
     if (!galleryEntries(source, folder).has(filename)) source = addImageToGalleryScript(source, folder, filename);
     source = prioritizeGallery(source, folder);
     await writeFile(repository, repository.scriptPath, source, `Register ${folder} article image`, script);
     return source;
   };
+  const redirectMovedArticle = async (repository, oldFolder, oldPage, newFolder, newPage, article) => {
+    if (!oldPage) return;
+    const target = `../${newFolder}/${encodePath(newPage)}`;
+    const canonical = `${officialBase}articles/${newFolder}/${encodePath(newPage)}`;
+    const redirect = `<!doctype html><html lang="${article.language === "ar" ? "ar" : "en"}"><head><meta charset="utf-8"><title>${escapeHtml(article.title)}</title><link rel="canonical" href="${escapeHtml(canonical)}"><meta http-equiv="refresh" content="0; url=${escapeHtml(target)}"></head><body><a href="${escapeHtml(target)}">${article.language === "ar" ? "انتقل إلى المقال" : "Continue to the article"}</a></body></html>`;
+    await writeFile(repository, `articles/${oldFolder}/${oldPage}`, redirect, "Redirect moved article to its new category");
+    await removeFromMasterSitemap(repository, `${officialBase}articles/${oldFolder}/${encodePath(oldPage)}`);
+  };
   const openArticleEditor = async (folder, filename, imageUrl, savedDraft = null) => {
     if (document.querySelector(".article-editor-dialog")) return;
     const existingImage = savedDraft ? savedDraft.existingImage : Boolean(filename);
+    let originalFolder = savedDraft?.originalFolder || (existingImage ? folder : null);
+    let originalPageName = savedDraft?.originalPageName || "";
     const draftId = savedDraft?.id || (existingImage ? `${folder}/${filename}` : `new-${crypto.randomUUID()}`);
     let coverFile = savedDraft?.coverFile || null;
     let coverName = savedDraft?.filename || filename || "";
@@ -701,7 +801,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         const filename = reference.split("/").pop();
         const pending = inlineImages.find((asset) => asset.filename === filename);
         image.setAttribute("data-article-image", reference);
-        image.src = pending ? inlineImagePreviewUrl(pending) : `${officialBase}articles/${form.elements.category.value}/${encodePath(reference)}`;
+        image.src = pending ? inlineImagePreviewUrl(pending) : `${officialBase}articles/${originalFolder || form.elements.category.value}/${encodePath(reference)}`;
       }
     };
     const attachmentList = () => {
@@ -734,9 +834,9 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       const bodyHtml = sanitizeArticleHtml(editor.innerHTML);
       const bodyDoc = new DOMParser().parseFromString(bodyHtml, "text/html");
       const usedMedia = new Set([...bodyDoc.body.querySelectorAll("img[src]")].map((image) => image.getAttribute("src")));
-      return { id: draftId, existingImage, folder: form.elements.category.value, filename: coverName, imageUrl: imageUrl || savedDraft?.imageUrl || "", coverFile, title: form.elements.title.value.trim(), bodyHtml, specialty: form.elements.specialty.value.trim(), language: form.elements.language.value, datePublished: form.elements.date.value, keywords: [...new Set(form.elements.keywords.value.split(/[,،]/).map((word) => word.trim()).filter(Boolean))], description: form.elements.description.value.trim(), linkedinUrl: form.elements.linkedinUrl.value.trim(), attachments: previousAttachments, pendingAttachments, inlineImages: inlineImages.filter((asset) => usedMedia.has(`media/${asset.filename}`)), page: pageName, updatedAt: new Date().toISOString() };
+      return { id: draftId, existingImage, originalFolder, originalPageName, folder: form.elements.category.value, filename: coverName, imageUrl: imageUrl || savedDraft?.imageUrl || "", coverFile, title: form.elements.title.value.trim(), bodyHtml, specialty: form.elements.specialty.value.trim(), language: form.elements.language.value, datePublished: form.elements.date.value, keywords: [...new Set(form.elements.keywords.value.split(/[,،]/).map((word) => word.trim()).filter(Boolean))], description: form.elements.description.value.trim(), linkedinUrl: form.elements.linkedinUrl.value.trim(), attachments: previousAttachments, pendingAttachments, inlineImages: inlineImages.filter((asset) => usedMedia.has(`media/${asset.filename}`)), page: pageName, updatedAt: new Date().toISOString() };
     };
-    form.elements.category.disabled = existingImage;
+    form.elements.category.disabled = false;
     fillForm(savedDraft || {});
     closeButton.onclick = () => dialog.close();
     dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
@@ -833,16 +933,17 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         catch (_) { statusLine.textContent = "المسودات المحلية غير متاحة في هذا المتصفح."; }
       }
       if (localDraft) {
-        coverFile = localDraft.coverFile || null; coverName = localDraft.filename; previousAttachments = localDraft.attachments || []; pendingAttachments = localDraft.pendingAttachments || []; inlineImages = localDraft.inlineImages || []; pageName = localDraft.page || ""; fillForm(localDraft);
+        coverFile = localDraft.coverFile || null; coverName = localDraft.filename; previousAttachments = localDraft.attachments || []; pendingAttachments = localDraft.pendingAttachments || []; inlineImages = localDraft.inlineImages || []; pageName = localDraft.page || ""; originalFolder = localDraft.originalFolder || originalFolder; originalPageName = localDraft.originalPageName || (existingImage ? pageName : ""); fillForm(localDraft);
       } else if (existingImage) {
-        const catalog = await loadCatalog(repositories[0], folder);
+        const catalog = await loadCatalog(repositories[0], originalFolder);
         const previous = catalog.entries[filename];
         if (previous) {
           pageName = articlePageName(filename, previous);
-          const existingPage = await readFile(repositories[0], `articles/${folder}/${pageName}`);
+          originalPageName = pageName;
+          const existingPage = await readFile(repositories[0], `articles/${originalFolder}/${pageName}`);
           const parsed = existingPage ? new DOMParser().parseFromString(base64ToText(existingPage.content), "text/html") : null;
           previousAttachments = previous.attachments || [];
-          fillForm({ ...previous, folder, bodyHtml: parsed?.querySelector(".article-body")?.innerHTML || "" });
+          fillForm({ ...previous, folder: originalFolder, bodyHtml: parsed?.querySelector(".article-body")?.innerHTML || "" });
         }
       }
     } catch (error) { statusLine.textContent = `تعذر تحميل بيانات المقال: ${error.message}`; }
@@ -852,10 +953,13 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       const entry = readForm();
       if (!entry.title || !plainArticleText(entry.bodyHtml) || !entry.filename || !entry.datePublished) { statusLine.textContent = "أضيفي عنوان المقال ونصه وصورته وتاريخ النشر."; return; }
       if (entry.linkedinUrl && !isLinkedInUrl(entry.linkedinUrl)) { statusLine.textContent = "أدخلي رابط LinkedIn أو رابط lnkd.in صالحًا."; return; }
+      const moving = Boolean(entry.originalFolder && entry.originalFolder !== entry.folder);
+      if (moving && !window.confirm(`نقل المقال من ${categoryNames[entry.originalFolder]} إلى ${categoryNames[entry.folder]} في المواقع الثلاثة؟ سيظل الرابط السابق يعمل بالتحويل إلى القسم الجديد.`)) return;
       setBusy(true);
       let draftSaved = false;
       try {
         const primaryCatalog = await loadCatalog(repositories[0], entry.folder);
+        const primaryOriginalCatalog = moving ? await loadCatalog(repositories[0], entry.originalFolder) : null;
         if (!entry.existingImage && entry.coverFile && !entry.page) {
           const matches = await matchingGalleryImages(entry.folder, new Uint8Array(await entry.coverFile.arrayBuffer()));
           if (matches.some((filename) => primaryCatalog.entries[filename])) {
@@ -863,35 +967,86 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
           }
           if (matches.length) { coverName = matches[0]; entry.filename = coverName; }
         }
-        pageName = primaryCatalog.entries[entry.filename] ? articlePageName(entry.filename, primaryCatalog.entries[entry.filename]) : (pageName || createArticlePageName(entry.title, entry.filename));
+        const originalArticle = primaryOriginalCatalog?.entries[entry.filename];
+        if (originalArticle) originalPageName = articlePageName(entry.filename, originalArticle);
+        if (moving) {
+          const targetCatalogs = await Promise.all(repositories.map((repository) => loadCatalog(repository, entry.folder)));
+          for (const catalog of targetCatalogs) {
+            const targetArticle = catalog.entries[entry.filename];
+            if (targetArticle && targetArticle.movedFrom?.folder !== entry.originalFolder) throw new Error("توجد صورة مرتبطة بمقال آخر في القسم الجديد، لذلك لم يُستبدل المقال.");
+          }
+        }
+        pageName = primaryCatalog.entries[entry.filename] ? articlePageName(entry.filename, primaryCatalog.entries[entry.filename]) : (originalPageName || pageName || createArticlePageName(entry.title, entry.filename));
+        if (moving) {
+          for (const repository of repositories) {
+            const catalog = await loadCatalog(repository, entry.folder);
+            if (Object.entries(catalog.entries).some(([image, metadata]) => image !== entry.filename && articlePageName(image, metadata) === pageName)) throw new Error("رابط المقال مستخدم بالفعل في القسم الجديد.");
+            const targetFile = await readFile(repository, `articles/${entry.folder}/${pageName}`);
+            if (targetFile) {
+              const existingSource = base64ToText(targetFile.content);
+              const isSameArticle = existingSource.includes(`<img class="cover" src="${escapeHtml(encodePath(entry.filename))}"`);
+              const isPreviousRedirect = existingSource.includes(`rel="canonical" href="${officialBase}articles/${entry.originalFolder}/${encodePath(originalPageName || pageName)}"`) && existingSource.includes('http-equiv="refresh"');
+              if (!isSameArticle && !isPreviousRedirect) throw new Error("رابط المقال موجود بالفعل في القسم الجديد.");
+            }
+          }
+          await loadGalleryExclusions();
+          excludedPublicationImages.delete(`articles/${entry.folder}/${entry.filename}`);
+        }
+        entry.originalPageName = originalPageName;
         entry.page = pageName;
         try { await draftRequest("put", entry); draftSaved = true; }
         catch (_) { /* Keep the open editor usable when local storage is unavailable. */ }
-        const article = { title: entry.title, bodyHtml: entry.bodyHtml, language: entry.language, specialty: entry.specialty, datePublished: entry.datePublished, dateModified: new Date().toISOString(), keywords: entry.keywords, description: entry.description || plainArticleText(entry.bodyHtml).slice(0, 155), linkedinUrl: entry.linkedinUrl, page: pageName, attachments: [...entry.attachments, ...entry.pendingAttachments.map(({ filename, label }) => ({ filename, label }))] };
+        const article = { title: entry.title, bodyHtml: entry.bodyHtml, language: entry.language, specialty: entry.specialty, datePublished: entry.datePublished, dateModified: new Date().toISOString(), keywords: entry.keywords, description: entry.description || plainArticleText(entry.bodyHtml).slice(0, 155), linkedinUrl: entry.linkedinUrl, page: pageName, attachments: [...entry.attachments, ...entry.pendingAttachments.map(({ filename, label }) => ({ filename, label }))], ...(moving ? { movedFrom: { folder: entry.originalFolder, filename: entry.filename } } : primaryCatalog.entries[entry.filename]?.movedFrom ? { movedFrom: primaryCatalog.entries[entry.filename].movedFrom } : {}) };
         let sourceCover = entry.coverFile;
         const coverPath = `articles/${entry.folder}/${entry.filename}`;
+        const pendingMedia = new Set(entry.inlineImages.map((asset) => `media/${asset.filename}`));
+        const referencedMedia = [...new Set([...new DOMParser().parseFromString(entry.bodyHtml, "text/html").body.querySelectorAll("img[src]")].map((image) => image.getAttribute("src")))].filter((path) => isArticleMediaPath(path) && !pendingMedia.has(path));
         for (const repository of repositories) {
           statusLine.textContent = `جارٍ النشر في ${repository.name}…`;
-          if (sourceCover) await writeBinaryFile(repository, coverPath, sourceCover);
+          if (moving) await copyArticleAsset(repository, `articles/${entry.originalFolder}/${entry.filename}`, coverPath);
+          else if (sourceCover) await writeBinaryFile(repository, coverPath, sourceCover);
           else if (!(await readFile(repository, coverPath))) {
             const response = await fetch(entry.imageUrl);
             if (!response.ok) throw new Error("تعذر تحميل الصورة الرئيسية");
             sourceCover = await response.blob();
             await writeBinaryFile(repository, coverPath, sourceCover);
           }
-          const registeredGallery = await registerCover(repository, entry.folder, entry.filename);
+          if (moving) {
+            for (const attachment of entry.attachments) {
+              if (!/^[^/\\]+$/.test(attachment.filename)) throw new Error("Invalid attachment filename");
+              await copyArticleAsset(repository, `articles/${entry.originalFolder}/attachments/${attachment.filename}`, `articles/${entry.folder}/attachments/${attachment.filename}`);
+            }
+            for (const media of referencedMedia) await copyArticleAsset(repository, `articles/${entry.originalFolder}/${media}`, `articles/${entry.folder}/${media}`);
+          }
           for (const attachment of entry.pendingAttachments) await writeBinaryFile(repository, `articles/${entry.folder}/attachments/${attachment.filename}`, attachment.file);
           for (const asset of entry.inlineImages) await writeBinaryFile(repository, `articles/${entry.folder}/media/${asset.filename}`, asset.file);
           const catalog = await loadCatalog(repository, entry.folder);
+          const registeredGallery = await registerCover(repository, entry.folder, entry.filename, moving ? entry.originalFolder : null);
           await writeFile(repository, `articles/${entry.folder}/${pageName}`, renderArticle(repository, entry.folder, entry.filename, article), `Publish article: ${entry.title}`);
           const { bodyHtml, ...metadata } = article;
           catalog.entries[entry.filename] = metadata;
           await writeFile(repository, catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Register article: ${entry.title}`, catalog.file);
+          if (moving) {
+            const previousCatalog = await loadCatalog(repository, entry.originalFolder);
+            const previous = previousCatalog.entries[entry.filename];
+            const previousPage = previous ? articlePageName(entry.filename, previous) : originalPageName;
+            if (previousPage) await redirectMovedArticle(repository, entry.originalFolder, previousPage, entry.folder, pageName, article);
+            if (previous) {
+              delete previousCatalog.entries[entry.filename];
+              await writeFile(repository, previousCatalog.path, JSON.stringify(previousCatalog.entries, null, 2) + "\n", `Move article to ${entry.folder}`, previousCatalog.file);
+            }
+          }
           await refreshLibrary(repository, true, { folder: entry.folder, source: registeredGallery, catalog });
+        }
+        if (moving) {
+          excludedPublicationImages.add(`articles/${entry.originalFolder}/${entry.filename}`);
+          await persistGalleryExclusions();
+          originalFolder = entry.folder;
+          originalPageName = pageName;
         }
         if (draftSaved) { try { await draftRequest("delete", draftId); } catch (_) { /* Publication has already succeeded. */ } }
         previousAttachments = article.attachments; pendingAttachments = []; attachmentList();
-        statusLine.textContent = "تم نشر المقال بنجاح في المواقع الثلاثة وتحديث SEO وSitemap.";
+        statusLine.textContent = moving ? "تم نقل المقال بنجاح إلى القسم الجديد في المواقع الثلاثة، مع الحفاظ على الرابط السابق." : "تم نشر المقال بنجاح في المواقع الثلاثة وتحديث SEO وSitemap.";
         setStatus(`تم نشر المقال: ${entry.title}`);
       } catch (error) { statusLine.textContent = `تعذر إكمال النشر: ${error.message}. ${draftSaved ? "المسودة محفوظة، أعيدي المحاولة." : "اتركي المحرر مفتوحًا وأعيدي المحاولة."}`; }
       finally { setBusy(false); }
@@ -1213,6 +1368,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       writeButton.hidden = false;
       draftsButton.hidden = false;
       authorButton.hidden = false;
+      shortenButton.hidden = false;
       logoutButton.hidden = false;
     } catch (error) {
       sessionStorage.removeItem(tokenStorageKey);
