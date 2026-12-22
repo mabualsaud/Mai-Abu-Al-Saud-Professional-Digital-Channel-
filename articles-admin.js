@@ -78,6 +78,7 @@
     <button class="admin-login-button admin-library-button" type="button" hidden>تهيئة أقسام المقالات</button>
     <button class="admin-login-button admin-write-button" type="button" hidden>Write an Article</button>
     <button class="admin-login-button admin-drafts-button" type="button" hidden>المسودات</button>
+    <button class="admin-login-button admin-author-button" type="button" hidden>تحديث بيانات المؤلف للمقالات السابقة</button>
     <button class="admin-login-button admin-logout-button" type="button" hidden>تسجيل الخروج</button>
     <div class="admin-status" role="status" aria-live="polite"></div>
   `;
@@ -102,6 +103,7 @@
   const libraryButton = panel.querySelector(".admin-library-button");
   const writeButton = panel.querySelector(".admin-write-button");
   const draftsButton = panel.querySelector(".admin-drafts-button");
+  const authorButton = panel.querySelector(".admin-author-button");
   const logoutButton = panel.querySelector(".admin-logout-button");
   logoutButton.addEventListener("click", () => { sessionStorage.removeItem(tokenStorageKey); window.location.reload(); });
   const status = panel.querySelector(".admin-status");
@@ -228,6 +230,14 @@
     },
   };
   const officialBase = "https://mabualsaud.github.io/my-official-website/";
+  const articleAuthor = {
+    "@type": "Person",
+    "@id": `${officialBase}#mai-abu-al-saud`,
+    name: "Mai Abdullah Hassan Abu Al Saud",
+    alternateName: ["مي عبدالله حسن أبو السعود", "Mai Abu Al Saud", "Mey Abu Al Saud"],
+    url: `${officialBase}html/portfolio.html`,
+    sameAs: ["https://www.linkedin.com/in/mai-abu-al-saud/", "https://github.com/mabualsaud"],
+  };
   const digitalChannelBase = "https://mabualsaud.github.io/Mai-Abu-Al-Saud-Professional-Digital-Channel-/";
   const digitalChannelTitle = "Mai Abu Al Saud | Professional Digital Knowledge Channel";
   const digitalChannelDescription = "Mai Abu Al Saud's knowledge platform archives scientific, engineering, research and advisory articles on medicine, AI, digital transformation and leadership.";
@@ -296,18 +306,60 @@
       body: JSON.stringify({ message, content: textToBase64(content), branch: defaultBranches.get(repository.name), ...(current ? { sha: current.sha } : {}) }),
     });
   };
+  const galleryExclusionsPath = "articles/excluded-images.json";
+  const loadGalleryExclusions = async () => {
+    const files = await Promise.all(repositories.map((repository) => readFile(repository, galleryExclusionsPath)));
+    for (const file of files) {
+      if (!file) continue;
+      const entries = JSON.parse(base64ToText(file.content));
+      if (!Array.isArray(entries)) throw new Error("Invalid gallery exclusions file");
+      for (const path of entries) {
+        if (typeof path === "string" && /^articles\/[^/]+\/[^/]+$/.test(path) && galleryKeys[path.split("/")[1]]) excludedPublicationImages.add(path);
+      }
+    }
+  };
+  const persistGalleryExclusions = async () => {
+    const content = JSON.stringify([...excludedPublicationImages].sort(), null, 2) + "\n";
+    for (const repository of repositories) await writeFile(repository, galleryExclusionsPath, content, "Update excluded publication images");
+  };
+  const removeExcludedReferences = (source) => {
+    for (const path of excludedPublicationImages) {
+      const filename = path.split("/").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      source = source.replace(new RegExp(`^[ \\t]*"${filename}",?[ \\t]*\\r?\\n`, "gm"), "");
+    }
+    return source;
+  };
+  const deletePublishedFile = async (repository, path) => {
+    const file = await readFile(repository, path);
+    if (!file) return;
+    await githubRequest(`${repositoryRoot(repository)}/contents/${encodePath(path)}`, {
+      method: "DELETE",
+      body: JSON.stringify({ message: `Remove published article ${path.split("/").pop()}`, sha: file.sha, branch: defaultBranches.get(repository.name) }),
+    });
+  };
+  const removeFromMasterSitemap = async (repository, url) => {
+    if (repository !== repositories[0]) return;
+    const path = "html/sitemap.xml";
+    const file = await readFile(repository, path);
+    if (!file) return;
+    const source = base64ToText(file.content).replace(/<url\b[^>]*>[\s\S]*?<\/url>/g, (entry) => entry.includes(`<loc>${escapeHtml(url)}</loc>`) ? "" : entry);
+    await writeFile(repository, path, source, "Remove unpublished article from sitemap", file);
+  };
   const libraryStyle = `:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#020617;color:#e8eef9;font:17px/1.75 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:32px 22px 64px}a{color:#7dd3fc}h1,h2{line-height:1.25}h1{font-size:clamp(2rem,5vw,3.2rem)}.byline{color:#a8b8d0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;list-style:none;padding:0}.card{background:#0b1528;border:1px solid #25334b;border-radius:16px;overflow:hidden}.card img{display:block;width:100%;height:210px;object-fit:contain;background:#050b18}.card div{padding:16px}.card a{font-weight:700}.article-body{max-width:78ch;margin:28px auto}.article-body p{white-space:pre-wrap;overflow-wrap:anywhere}.cover{display:block;width:min(100%,850px);max-height:650px;object-fit:contain;margin:24px auto;border-radius:12px}footer{margin-top:48px;border-top:1px solid #25334b;padding-top:18px;color:#a8b8d0}`;
   const articleLinkStyle = `.card{display:flex;flex-direction:column}.card div{display:flex;flex-direction:column;flex:1;gap:14px}.card .article-title{font-weight:700;line-height:1.4}.card .read-full-article{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:11px 15px;border:1px solid #38bdf8;border-radius:10px;color:#e0f2fe;background:#10283d;text-decoration:none;line-height:1.35;transition:background .2s,color .2s}.card .read-full-article:hover,.card .read-full-article:focus-visible{color:#020617;background:#7dd3fc;outline:2px solid #7dd3fc;outline-offset:3px}.category-description{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:24px 0 32px;padding:22px 24px;border:1px solid #334155;border-radius:16px;background:linear-gradient(145deg,#111d2d,#090f19);color:#d8e2f1;direction:rtl}.category-description p{margin:0;font-size:clamp(16px,1.6vw,18px);line-height:1.8;text-align:start}.category-description p[lang=en]{border-inline-end:1px solid #334155;padding-inline-end:20px}@media(max-width:740px){.category-description{grid-template-columns:1fr;gap:16px;padding:18px}.category-description p[lang=en]{border-inline-end:0;padding-inline-end:0;border-top:1px solid #334155;padding-top:16px}}`;
   const categoryNavigationStyle = `.article-section-navigation{display:flex;flex-direction:column;gap:15px;margin:0 0 34px;padding:16px 0 20px;border-bottom:1px solid #334155}.article-index-link{align-self:flex-start;color:#7dd3fc;font-size:15px;font-weight:750;text-decoration:none}.article-section-links{display:flex;flex-wrap:wrap;gap:9px}.article-section-links a{padding:9px 13px;border:1px solid #34465c;border-radius:10px;color:#d8e2f1;background:#0b1528;text-decoration:none;font-size:14px;font-weight:650;line-height:1.4;transition:background .2s,color .2s,border-color .2s}.article-section-links a.is-current{color:#fff;background:#12334b;border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf833}.article-section-links a:hover,.article-section-links a:focus-visible,.article-index-link:hover,.article-index-link:focus-visible{color:#7dd3fc;border-color:#7dd3fc;outline:2px solid #7dd3fc;outline-offset:2px}@media(max-width:600px){.article-section-navigation{margin-bottom:24px}.article-section-links{gap:7px}.article-section-links a{font-size:13px;padding:8px 10px}}@media(prefers-reduced-motion:reduce){.article-section-links a{transition:none}}`;
   const epicProjectLinkStyle = `.category-project-link{margin:20px 0 26px}.epic-project-button{display:flex;align-items:center;justify-content:space-between;gap:22px;width:min(100%,600px);min-height:82px;padding:18px 24px;border:1px solid transparent;border-radius:18px;background:linear-gradient(120deg,#1b1424,#101f3a 64%,#102b42) padding-box,linear-gradient(110deg,#ed5252,#d4af37 48%,#38bdf8) border-box;box-shadow:0 16px 34px #0005,0 0 28px #38bdf81a;color:#f8fafc;text-decoration:none;transition:transform .25s,box-shadow .25s}.epic-project-button:hover,.epic-project-button:focus-visible{transform:translateY(-3px);box-shadow:0 18px 40px #0008,0 0 30px #38bdf838;outline:2px solid #7dd3fc;outline-offset:3px}.epic-project-button strong{display:block;font-size:clamp(17px,2.2vw,22px);line-height:1.35;color:#fff}.epic-project-button small{display:block;margin-top:5px;color:#d7c998;font-size:14px;line-height:1.4}.epic-project-arrow{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid #74d4fd;border-radius:50%;color:#7dd3fc;background:#0b1528;font-size:24px;transition:transform .25s}.epic-project-button:hover .epic-project-arrow{transform:translateX(3px)}@media(max-width:600px){.epic-project-button{padding:15px 16px;gap:12px;min-height:76px}.epic-project-arrow{flex-basis:35px;height:35px;font-size:20px}}@media(prefers-reduced-motion:reduce){.epic-project-button,.epic-project-arrow{transition:none}}`;
+  const articleAuthorStyle = `.article-author-byline{margin:18px 0 24px;padding:16px 0;border-bottom:1px solid #334155;line-height:1.6}.article-author-byline a{display:inline-grid;gap:3px;color:#e2c66c;font-weight:750;text-decoration:none}.article-author-byline a:hover,.article-author-byline a:focus-visible{text-decoration:underline}.article-author-byline .author-name{display:block;font-size:clamp(16px,2vw,21px)}.article-author-byline .article-publication-date{display:block;margin-top:10px;color:#a8b8d0;font-size:15px}`;
+  const articleAuthorByline = (article) => `<p class="byline article-author-byline"><a href="${articleAuthor.url}" rel="author"><span class="author-name" lang="ar" dir="rtl">م. مي عبدالله حسن أبو السعود</span><span class="author-name" lang="en" dir="ltr">Eng. ${escapeHtml(articleAuthor.name)}</span></a><span class="article-publication-date"><time datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>${article.specialty ? ` · ${escapeHtml(article.specialty)}` : ""}</span></p>`;
   const htmlDocument = ({ title, description, canonical, language = "en", keywords = [], structuredData, body }) => `<!doctype html>
-<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main></body></html>`;
+<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}${articleAuthorStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main></body></html>`;
   const loadCatalog = async (repository, folder) => {
     const path = `articles/${folder}/catalog.json`;
     const file = await readFile(repository, path);
     return { path, file, entries: file ? JSON.parse(base64ToText(file.content)) : {} };
   };
   const renderCategory = (repository, folder, files, catalog) => {
+    files = new Set([...files].filter((filename) => !excludedPublicationImages.has(`articles/${folder}/${filename}`)));
     const category = categoryName(folder, isChannelRepository(repository));
     const description = categoryDescriptions[folder];
     const introduction = description ? `<section class="category-description" aria-label="About this category"><p lang="ar" dir="rtl">${escapeHtml(description.ar)}</p><p lang="en" dir="ltr">${escapeHtml(description.en)}</p></section>` : "";
@@ -338,9 +390,47 @@
     const keywords = article.keywords || [];
     const attachments = (article.attachments || []).map((file) => `<li><a href="attachments/${escapeHtml(encodePath(file.filename))}" download>${escapeHtml(file.label)}</a></li>`).join("");
     const original = article.linkedinUrl && /^https:\/\/(?:[a-z]+\.)?linkedin\.com\//i.test(article.linkedinUrl) ? `<p><a href="${escapeHtml(article.linkedinUrl)}" rel="noopener noreferrer" target="_blank">${article.language === "ar" ? "المقال الأصلي على LinkedIn" : "Original article on LinkedIn"}</a></p>` : "";
-    const metadata = { "@context": "https://schema.org", "@type": "Article", headline: article.title, description, image: [image], datePublished: article.datePublished, dateModified: article.dateModified, author: { "@type": "Person", name: "Mai Abu Al Saud", url: officialBase }, articleSection: categoryNames[folder], mainEntityOfPage: canonical, inLanguage: article.language, ...(keywords.length ? { keywords } : {}), ...(article.specialty ? { about: { "@type": "Thing", name: article.specialty } } : {}), ...(original ? { isBasedOn: article.linkedinUrl } : {}) };
-    return htmlDocument({ title: `${article.title} | Mai Abu Al Saud`, description, canonical, language: article.language, keywords, structuredData: metadata, body: `${categoryNavigation(repository, folder, true)}<article lang="${article.language}" dir="${article.language === "ar" ? "rtl" : "ltr"}"><h1>${escapeHtml(article.title)}</h1><p class="byline">Mai Abu Al Saud · <time datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>${article.specialty ? ` · ${escapeHtml(article.specialty)}` : ""}</p><img class="cover" src="${escapeHtml(encodePath(filename))}" alt="${escapeHtml(article.title)}"><div class="article-body">${bodyHtml}</div>${attachments ? `<h2>${article.language === "ar" ? "المرفقات" : "Attachments"}</h2><ul>${attachments}</ul>` : ""}${original}</article>` });
+    const metadata = { "@context": "https://schema.org", "@type": "Article", headline: article.title, description, image: [image], datePublished: article.datePublished, dateModified: article.dateModified, author: articleAuthor, articleSection: categoryNames[folder], mainEntityOfPage: canonical, inLanguage: article.language, ...(keywords.length ? { keywords } : {}), ...(article.specialty ? { about: { "@type": "Thing", name: article.specialty } } : {}), ...(original ? { isBasedOn: article.linkedinUrl } : {}) };
+    return htmlDocument({ title: `${article.title} | ${articleAuthor.name}`, description, canonical, language: article.language, keywords, structuredData: metadata, body: `${categoryNavigation(repository, folder, true)}<article lang="${article.language}" dir="${article.language === "ar" ? "rtl" : "ltr"}"><h1>${escapeHtml(article.title)}</h1>${articleAuthorByline(article)}<img class="cover" src="${escapeHtml(encodePath(filename))}" alt="${escapeHtml(article.title)}"><div class="article-body">${bodyHtml}</div>${attachments ? `<h2>${article.language === "ar" ? "المرفقات" : "Attachments"}</h2><ul>${attachments}</ul>` : ""}${original}</article>` });
   };
+  const updatePublishedAuthorship = (source, article) => {
+    const schema = /(<script\b[^>]*type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/i;
+    const match = source.match(schema);
+    if (!match) throw new Error("Missing article structured data");
+    const metadata = JSON.parse(match[2]);
+    if (metadata["@type"] !== "Article") throw new Error("Unexpected article structured data");
+    const bylinePattern = /<p class="byline(?: article-author-byline)?">[\s\S]*?<\/p>/i;
+    if (!bylinePattern.test(source)) throw new Error("Missing article author line");
+    metadata.author = articleAuthor;
+    const byline = articleAuthorByline({ ...article, datePublished: article.datePublished || metadata.datePublished });
+    source = source.replace(schema, (_, start, body, end) => `${start}${JSON.stringify(metadata).replace(/</g, "\\u003c")}${end}`);
+    source = source.replace(bylinePattern, () => byline);
+    source = source.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(article.title)} | ${escapeHtml(articleAuthor.name)}</title>`);
+    if (!source.includes(".article-author-byline{")) source = source.replace("</style>", `${articleAuthorStyle}</style>`);
+    return source;
+  };
+  authorButton.addEventListener("click", async () => {
+    authorButton.disabled = true;
+    let updated = 0;
+    try {
+      for (const repository of repositories) {
+        setStatus(`جارٍ تحديث بيانات المؤلف في ${repository.name}…`);
+        for (const folder of Object.keys(categoryNames)) {
+          const catalog = await loadCatalog(repository, folder);
+          for (const [filename, metadata] of Object.entries(catalog.entries)) {
+            const path = `articles/${folder}/${articlePageName(filename, metadata)}`;
+            const file = await readFile(repository, path);
+            if (!file) continue;
+            const source = updatePublishedAuthorship(base64ToText(file.content), metadata);
+            await writeFile(repository, path, source, `Update article author: ${metadata.title}`, file);
+            updated++;
+          }
+        }
+      }
+      setStatus(`تم تحديث بيانات المؤلف في ${updated} صفحة مقال. انتظري نشر GitHub Pages.`);
+    } catch (error) { setStatus(`تعذر تحديث بيانات المؤلف: ${error.message}`, true); }
+    finally { authorButton.disabled = false; }
+  });
   const libraryIndexBlock = (prefix, showAuthorName = true, isDigitalChannel = false) => {
     const icons = { leadership: "fa-chess-king", "digital-transformation": "fa-code", ai: "fa-brain", epic: "fa-network-wired", "nuclear-medicine": "fa-atom" };
     const colors = { leadership: "#d4af37", "digital-transformation": "#22d3ee", ai: "#a78bfa", epic: "#60a5fa", "nuclear-medicine": "#34d399" };
@@ -759,6 +849,8 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     buttons.forEach((button) => { button.disabled = true; });
     setStatus("جارٍ فحص الصور السابقة في المواقع الثلاثة…");
     try {
+      await loadGalleryExclusions();
+      await persistGalleryExclusions();
       const sites = await Promise.all(repositories.map(async (repository) => {
         const root = `/repos/${repository.owner}/${repository.name}`;
         const branch = defaultBranches.get(repository.name);
@@ -768,11 +860,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
           githubRequest(`${root}/contents/${repository.scriptPath}?ref=${ref}`),
         ]);
         if (tree.truncated) throw new Error("Could not read the complete repository tree");
-        let source = base64ToText(script.content);
-        for (const path of excludedPublicationImages) {
-          const filename = path.split("/").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          source = source.replace(new RegExp(`^[ \\t]*"${filename}",?[ \\t]*\\r?\\n`, "gm"), "");
-        }
+        const source = removeExcludedReferences(base64ToText(script.content));
         const entries = new Map(Object.keys(galleryKeys).map((folder) => [folder, galleryEntries(source, folder)]));
         return { repository, root, branch, script, source, entries, files: new Map(tree.tree.map((file) => [file.path, file])) };
       }));
@@ -887,6 +975,60 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     }
   };
 
+  const removePublication = async (folder, filename, card) => {
+    const buttons = [...document.querySelectorAll(".admin-login-button,.category-upload-button")].filter((button) => !button.disabled);
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+      const catalogs = await Promise.all(repositories.map((repository) => loadCatalog(repository, folder)));
+      const published = catalogs.map((catalog) => catalog.entries[filename]).find(Boolean);
+      const confirmation = published
+        ? `حذف المقال «${published.title}» من المواقع الثلاثة وإزالة صورته من المعرض؟ سيُحذف رابط القراءة من النشر، وتبقى الصورة الأصلية في المستودع.`
+        : "حذف هذه الصورة من المعرض في المواقع الثلاثة؟ سيبقى ملف الصورة محفوظًا في المستودع.";
+      if (!window.confirm(confirmation)) return;
+      await loadGalleryExclusions();
+      excludedPublicationImages.add(`articles/${folder}/${filename}`);
+      await persistGalleryExclusions();
+      for (let index = 0; index < repositories.length; index++) {
+        const repository = repositories[index];
+        setStatus(`جارٍ تحديث ${repository.name}…`);
+        const catalog = await loadCatalog(repository, folder);
+        const article = catalog.entries[filename];
+        if (article) {
+          if (!published) throw new Error("ارتبطت الصورة بمقال أثناء عملية الحذف. أعيدي المحاولة للتأكيد.");
+          const articlePage = articlePageName(filename, article);
+          if (!/^[^/\\]+\.html$/i.test(articlePage)) throw new Error("Invalid published article path");
+          await deletePublishedFile(repository, `articles/${folder}/${articlePage}`);
+          delete catalog.entries[filename];
+          await writeFile(repository, catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Remove article ${filename}`, catalog.file);
+          await removeFromMasterSitemap(repository, `${officialBase}articles/${folder}/${encodePath(articlePage)}`);
+        }
+        const script = await readFile(repository, repository.scriptPath);
+        const source = removeExcludedReferences(base64ToText(script.content));
+        await writeFile(repository, repository.scriptPath, source, `Remove publication ${filename}`, script);
+        await refreshLibrary(repository, true, { folder, source, catalog });
+      }
+      card.remove();
+      if (staticGallery) {
+        const label = document.querySelector(".byline");
+        if (label) label.textContent = label.textContent.replace(/\d+ publications and visuals/, `${staticGallery.querySelectorAll(".card").length} publications and visuals`);
+      }
+      setStatus("تم الحذف من المواقع الثلاثة وحفظ الاستبعاد من المزامنة. حدّثي الصفحة بعد النشر.");
+    } catch (error) {
+      setStatus(`تعذر إكمال الحذف: ${error.message}. أعيدي المحاولة لإكمال التحديث.`, true);
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  };
+  const addRemovalButton = (card, folder, filename) => {
+    if (card.querySelector(".article-remove-button")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "category-upload-button article-remove-button";
+    button.textContent = card.querySelector(".read-full-article") ? "حذف المقال" : "حذف الصورة";
+    button.style.cssText = "margin:0 12px 12px;background:#391b25;color:#fecaca;border:1px solid #b45359;border-radius:10px;";
+    button.addEventListener("click", () => removePublication(folder, filename, card));
+    card.appendChild(button);
+  };
   const showUploadTools = () => {
     if (staticGallery) {
       const folder = staticGallery.dataset.publicationGallery;
@@ -908,6 +1050,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         edit.textContent = "إضافة / تعديل المقال";
         edit.addEventListener("click", () => openArticleEditor(folder, filename, image.src));
         card.appendChild(edit);
+        addRemovalButton(card, folder, filename);
       });
       return;
     }
@@ -951,6 +1094,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         editButton.textContent = "إضافة / تعديل المقال";
         editButton.addEventListener("click", () => openArticleEditor(folder, filename, image.src));
         wrapper.appendChild(editButton);
+        addRemovalButton(wrapper, folder, filename);
       });
     });
   };
@@ -980,6 +1124,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       repositoryDetails.forEach((repo, index) => {
         defaultBranches.set(repositories[index].name, repo.default_branch || "main");
       });
+      await loadGalleryExclusions();
       sessionStorage.setItem(tokenStorageKey, token);
       panel.querySelector(".admin-login-row").hidden = true;
       setStatus(`تم تسجيل الدخول باسم ${user.login}. يمكنك نشر مقال جديد أو فتح أحد الأقسام لإضافة نص إلى صورة موجودة.`);
@@ -992,6 +1137,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       libraryButton.hidden = false;
       writeButton.hidden = false;
       draftsButton.hidden = false;
+      authorButton.hidden = false;
       logoutButton.hidden = false;
     } catch (error) {
       sessionStorage.removeItem(tokenStorageKey);
