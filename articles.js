@@ -81,7 +81,6 @@ const publicationImages = {
     "1797746558965-fc858967-0e72-49e9-a70b-eb871f6105b0.png",
     "1797746254198-dddf1ecc-c743-4710-92c8-2f88af25e999.png",
     "1797746207080-823422b3-caa4-4f1d-a088-5c78898e6e8d.png",
-    "1797746180737-79deba31-e7f3-4149-b25c-abacfb98ad7e.png",
     "1797745629251-79deba31-e7f3-4149-b25c-abacfb98ad7e.png",
     "1797745590789-11e6834c-31ad-47c5-9b97-dde67adf78bc.png",
   "ai-audit.jpg",
