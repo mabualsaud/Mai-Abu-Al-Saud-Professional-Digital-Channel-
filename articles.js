@@ -13,7 +13,6 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
-    "1797921442842-4b84209f-7680-43e7-959e-8971608673aa.png",
     "1797867666611-81446d2f-f947-478d-96e3-70222b1a2a10.png",
     "1797745048048-17434cc9-b255-4249-bcd9-70f8e9359f4f.png",
     "change-mangement.png",
@@ -79,6 +78,7 @@ const publicationImages = {
   ],
 
  ai: [
+    "1797921442842-4b84209f-7680-43e7-959e-8971608673aa.png",
     "1797914376165-cacb6213-f292-4417-bd76-4b64f685fe66.png",
     "1797746558965-fc858967-0e72-49e9-a70b-eb871f6105b0.png",
     "1797746254198-dddf1ecc-c743-4710-92c8-2f88af25e999.png",
