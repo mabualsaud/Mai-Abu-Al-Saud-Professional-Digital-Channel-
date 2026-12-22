@@ -13,7 +13,6 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
-    "1797931308957-9ad093e8-30fe-4340-b15a-f57e987f2996.png",
     "1797867666611-81446d2f-f947-478d-96e3-70222b1a2a10.png",
     "1797745048048-17434cc9-b255-4249-bcd9-70f8e9359f4f.png",
     "change-mangement.png",
@@ -45,6 +44,7 @@ const publicationImages = {
   ],
 
   "digital-transformation": [
+    "1797931308957-9ad093e8-30fe-4340-b15a-f57e987f2996.png",
     "1797745482716-361ff3fa-5c4c-4c24-9302-0782f5e39a3e.png",
     "1797745406429-52e59e70-b589-43f8-b59b-d7017f9c23e3-1.png",
     "1797745328649-251ff3ba-4666-4026-8cf9-4d26a1940d74.png",
