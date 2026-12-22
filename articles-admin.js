@@ -260,6 +260,8 @@
   const isLinkedInUrl = (value) => typeof value === "string" && /^https:\/\/(?:(?:[a-z0-9-]+\.)*linkedin\.com|lnkd\.in)\/[^\s?#/][^\s]*$/i.test(value);
   const articleFilename = (filename) => `${filename}.html`;
   const articlePageName = (filename, metadata = {}) => metadata.page || articleFilename(filename);
+  const isVideoFilename = (filename) => typeof filename === "string" && /\.(?:mp4|webm)$/i.test(filename);
+  const hasArticleCover = (source, filename) => source.includes(`<${isVideoFilename(filename) ? "video" : "img"} class="cover" src="${escapeHtml(encodePath(filename))}"`);
   const createArticlePageName = (title, filename) => {
     const arabicLetters = { "ا": "a", "ب": "b", "ت": "t", "ث": "th", "ج": "j", "ح": "h", "خ": "kh", "د": "d", "ذ": "dh", "ر": "r", "ز": "z", "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ي": "y", "ى": "a", "ة": "h", "ء": "" };
     const readable = [...title.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")].map((letter) => arabicLetters[letter] ?? letter).join("");
@@ -373,7 +375,7 @@
   const categoryNavigationStyle = `.article-section-navigation{display:flex;flex-direction:column;gap:15px;margin:0 0 34px;padding:16px 0 20px;border-bottom:1px solid #334155}.article-index-link{align-self:flex-start;color:#7dd3fc;font-size:15px;font-weight:750;text-decoration:none}.article-section-links{display:flex;flex-wrap:wrap;gap:9px}.article-section-links a{padding:9px 13px;border:1px solid #34465c;border-radius:10px;color:#d8e2f1;background:#0b1528;text-decoration:none;font-size:14px;font-weight:650;line-height:1.4;transition:background .2s,color .2s,border-color .2s}.article-section-links a.is-current{color:#fff;background:#12334b;border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf833}.article-section-links a:hover,.article-section-links a:focus-visible,.article-index-link:hover,.article-index-link:focus-visible{color:#7dd3fc;border-color:#7dd3fc;outline:2px solid #7dd3fc;outline-offset:2px}@media(max-width:600px){.article-section-navigation{margin-bottom:24px}.article-section-links{gap:7px}.article-section-links a{font-size:13px;padding:8px 10px}}@media(prefers-reduced-motion:reduce){.article-section-links a{transition:none}}`;
   const epicProjectLinkStyle = `.category-project-link{margin:20px 0 26px}.epic-project-button{display:flex;align-items:center;justify-content:space-between;gap:22px;width:min(100%,600px);min-height:82px;padding:18px 24px;border:1px solid transparent;border-radius:18px;background:linear-gradient(120deg,#1b1424,#101f3a 64%,#102b42) padding-box,linear-gradient(110deg,#ed5252,#d4af37 48%,#38bdf8) border-box;box-shadow:0 16px 34px #0005,0 0 28px #38bdf81a;color:#f8fafc;text-decoration:none;transition:transform .25s,box-shadow .25s}.epic-project-button:hover,.epic-project-button:focus-visible{transform:translateY(-3px);box-shadow:0 18px 40px #0008,0 0 30px #38bdf838;outline:2px solid #7dd3fc;outline-offset:3px}.epic-project-button strong{display:block;font-size:clamp(17px,2.2vw,22px);line-height:1.35;color:#fff}.epic-project-button small{display:block;margin-top:5px;color:#d7c998;font-size:14px;line-height:1.4}.epic-project-arrow{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid #74d4fd;border-radius:50%;color:#7dd3fc;background:#0b1528;font-size:24px;transition:transform .25s}.epic-project-button:hover .epic-project-arrow{transform:translateX(3px)}@media(max-width:600px){.epic-project-button{padding:15px 16px;gap:12px;min-height:76px}.epic-project-arrow{flex-basis:35px;height:35px;font-size:20px}}@media(prefers-reduced-motion:reduce){.epic-project-button,.epic-project-arrow{transition:none}}`;
   const articleAuthorStyle = `.article-author-byline{margin:18px 0 24px;padding:16px 0;border-bottom:1px solid #334155;line-height:1.6}.article-author-byline a{display:inline-grid;gap:3px;color:#e2c66c;font-weight:750;text-decoration:none}.article-author-byline a:hover,.article-author-byline a:focus-visible{text-decoration:underline}.article-author-byline .author-name{display:block;font-size:clamp(16px,2vw,21px)}.article-author-byline .article-publication-date{display:block;margin-top:10px;color:#a8b8d0;font-size:15px}`;
-  const articleMediaStyle = `.article-body img{display:block;max-width:100%;width:auto;height:auto;max-height:800px;object-fit:contain;margin:25px auto;border-radius:12px;background:#0b1528;box-shadow:0 10px 24px #0003}`;
+  const articleMediaStyle = `.article-body img{display:block;max-width:100%;width:auto;height:auto;max-height:800px;object-fit:contain;margin:25px auto;border-radius:12px;background:#0b1528;box-shadow:0 10px 24px #0003}.card video{display:block;width:100%;height:210px;object-fit:contain;background:#050b18}video.cover{width:min(100%,850px);max-height:650px;background:#050b18}`;
   const articleAuthorByline = (article) => `<p class="byline article-author-byline"><a href="${articleAuthor.url}" rel="author"><span class="author-name" lang="ar" dir="rtl">م. مي عبدالله حسن أبو السعود</span><span class="author-name" lang="en" dir="ltr">Eng. ${escapeHtml(articleAuthor.name)}</span></a><span class="article-publication-date"><time datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>${article.specialty ? ` · ${escapeHtml(article.specialty)}` : ""}</span></p>`;
   const htmlDocument = ({ title, description, canonical, language = "en", keywords = [], structuredData, body }) => `<!doctype html>
 <html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}${articleAuthorStyle}${articleMediaStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main></body></html>`;
@@ -400,7 +402,8 @@
       const articleUrl = article ? `../articles/${folder}/${escapeHtml(encodePath(articlePageName(filename, article)))}` : "";
       const readLabel = article?.language === "ar" ? "اقرأ المقال كاملًا" : "Read Full Article";
       const readLink = article ? `<a class="read-full-article" href="${articleUrl}" aria-label="${escapeHtml(`${readLabel}: ${title}`)}"><span>${readLabel}</span><span aria-hidden="true">→</span></a>` : "";
-      return `<li class="card"><a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy"></a>${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${readLink}</div>` : ""}</li>`;
+      const cover = isVideoFilename(filename) ? `<video src="${escapeHtml(imagePath)}" aria-label="${escapeHtml(title)}" controls playsinline preload="metadata"></video>` : `<a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy"></a>`;
+      return `<li class="card">${cover}${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${readLink}</div>` : ""}</li>`;
     }).join("\n");
     const adminScript = isChannelRepository(repository) ? "../articles-admin.js" : "../js/articles-admin.js";
     return htmlDocument({ title: `${category} | Mai Abu Al Saud`, description: description?.en || `Professional articles and visual insights on ${category} by Mai Abu Al Saud.`, canonical: `${officialBase}${categoryPagePath(folder)}`, body: `${categoryNavigation(repository, folder)}<h1>${escapeHtml(category)}</h1>${projectLink}<p class="byline">Mai Abu Al Saud · ${files.size} publications and visuals</p>${introduction}<ul class="cards" data-publication-gallery="${folder}">${cards}</ul><script src="${adminScript}?v=20261221-category-admin"></script>` });
@@ -414,8 +417,10 @@
     const keywords = article.keywords || [];
     const attachments = (article.attachments || []).map((file) => `<li><a href="attachments/${escapeHtml(encodePath(file.filename))}" download>${escapeHtml(file.label)}</a></li>`).join("");
     const original = isLinkedInUrl(article.linkedinUrl) ? `<p><a href="${escapeHtml(article.linkedinUrl)}" rel="noopener noreferrer" target="_blank">${article.language === "ar" ? "المقال الأصلي على LinkedIn" : "Original article on LinkedIn"}</a></p>` : "";
-    const metadata = { "@context": "https://schema.org", "@type": "Article", headline: article.title, description, image: [image], datePublished: article.datePublished, dateModified: article.dateModified, author: articleAuthor, articleSection: categoryNames[folder], mainEntityOfPage: canonical, inLanguage: article.language, ...(keywords.length ? { keywords } : {}), ...(article.specialty ? { about: { "@type": "Thing", name: article.specialty } } : {}), ...(original ? { isBasedOn: article.linkedinUrl } : {}) };
-    return htmlDocument({ title: `${article.title} | ${articleAuthor.name}`, description, canonical, language: article.language, keywords, structuredData: metadata, body: `${categoryNavigation(repository, folder, true)}<article lang="${article.language}" dir="${article.language === "ar" ? "rtl" : "ltr"}"><h1>${escapeHtml(article.title)}</h1>${articleAuthorByline(article)}<img class="cover" src="${escapeHtml(encodePath(filename))}" alt="${escapeHtml(article.title)}"><div class="article-body">${bodyHtml}</div>${attachments ? `<h2>${article.language === "ar" ? "المرفقات" : "Attachments"}</h2><ul>${attachments}</ul>` : ""}${original}</article>` });
+    const video = isVideoFilename(filename);
+    const cover = video ? `<video class="cover" src="${escapeHtml(encodePath(filename))}" aria-label="${escapeHtml(article.title)}" controls playsinline preload="metadata"></video>` : `<img class="cover" src="${escapeHtml(encodePath(filename))}" alt="${escapeHtml(article.title)}">`;
+    const metadata = { "@context": "https://schema.org", "@type": "Article", headline: article.title, description, ...(video ? { video: { "@type": "VideoObject", name: article.title, description, contentUrl: image, uploadDate: article.datePublished } } : { image: [image] }), datePublished: article.datePublished, dateModified: article.dateModified, author: articleAuthor, articleSection: categoryNames[folder], mainEntityOfPage: canonical, inLanguage: article.language, ...(keywords.length ? { keywords } : {}), ...(article.specialty ? { about: { "@type": "Thing", name: article.specialty } } : {}), ...(original ? { isBasedOn: article.linkedinUrl } : {}) };
+    return htmlDocument({ title: `${article.title} | ${articleAuthor.name}`, description, canonical, language: article.language, keywords, structuredData: metadata, body: `${categoryNavigation(repository, folder, true)}<article lang="${article.language}" dir="${article.language === "ar" ? "rtl" : "ltr"}"><h1>${escapeHtml(article.title)}</h1>${articleAuthorByline(article)}${cover}<div class="article-body">${bodyHtml}</div>${attachments ? `<h2>${article.language === "ar" ? "المرفقات" : "Attachments"}</h2><ul>${attachments}</ul>` : ""}${original}</article>` });
   };
   const updatePublishedAuthorship = (source, article) => {
     const schema = /(<script\b[^>]*type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/i;
@@ -619,10 +624,9 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
             const oldPath = `articles/${folder}/${oldPage}`;
             const newPath = `articles/${folder}/${newPage}`;
             const [oldFile, newFile] = await Promise.all([readFile(repository, oldPath), readFile(repository, newPath)]);
-            const coverMarker = `<img class="cover" src="${escapeHtml(encodePath(filename))}"`;
-            if (newFile && !base64ToText(newFile.content).includes(coverMarker)) throw new Error(`Short URL already exists: ${newPage}`);
+            if (newFile && !hasArticleCover(base64ToText(newFile.content), filename)) throw new Error(`Short URL already exists: ${newPage}`);
             const oldSource = oldFile ? base64ToText(oldFile.content) : "";
-            const articleSource = oldSource.includes(coverMarker) ? oldSource : newFile ? base64ToText(newFile.content) : "";
+            const articleSource = hasArticleCover(oldSource, filename) ? oldSource : newFile ? base64ToText(newFile.content) : "";
             if (!articleSource) throw new Error(`Missing article: ${oldPage}`);
             await writeFile(repository, newPath, relocateArticleDocument(articleSource, folder, newPage), `Publish shortened article URL: ${newPage}`, newFile);
             const target = encodePath(newPage);
@@ -680,6 +684,10 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     if (!extensions.test(file.name) || file.size > 10 * 1024 * 1024 || file.size === 0) {
       throw new Error("اختاري ملفًا مدعومًا لا يتجاوز 10 MB.");
     }
+  };
+  const validateCoverAsset = (file) => {
+    if (!isVideoFilename(file.name)) { validateAsset(file, true); return; }
+    if (file.size === 0 || file.size > 25 * 1024 * 1024) throw new Error("اختاري فيديو MP4 أو WebM لا يتجاوز 25 MB.");
   };
   const gitBlobSha = async (bytes) => {
     const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
@@ -765,7 +773,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
 <form dir="rtl"><h2>Write an Article · نشر المقال</h2>
 <label>عنوان المقال<input name="title" required maxlength="300" dir="auto" placeholder="Article title"></label>
 <div class="editor-grid"><label>التصنيف<select name="category">${Object.entries(categoryNames).map(([key, name]) => `<option value="${key}">${escapeHtml(name)}</option>`).join("")}</select></label><label>التخصص<input name="specialty" maxlength="150" dir="auto" placeholder="e.g. Clinical AI Safety"></label><label>لغة المقال<select name="language"><option value="en">English</option><option value="ar">العربية</option></select></label><label>تاريخ النشر<input name="date" type="date" required></label></div>
-<label>الصورة الرئيسية<img data-cover-preview alt="صورة المقال" style="display:block;width:100%;max-height:240px;object-fit:contain;margin:10px 0" hidden><input name="cover" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" ${existingImage ? "hidden" : ""}></label>
+<label>الصورة أو الفيديو الرئيسي<img data-cover-preview alt="صورة المقال" style="display:block;width:100%;max-height:240px;object-fit:contain;margin:10px 0" hidden><video data-cover-video-preview controls playsinline preload="metadata" style="display:block;width:100%;max-height:280px;object-fit:contain;margin:10px 0" hidden></video><input name="cover" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm" ${existingImage ? "hidden" : ""}></label>
 <label id="rich-text-label">نص المقال</label><div class="toolbar" role="toolbar" aria-label="تنسيق النص"><button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button><button type="button" data-command="formatBlock" data-value="h2">H2</button><button type="button" data-command="formatBlock" data-value="h3">H3</button><button type="button" data-command="insertUnorderedList">• List</button><button type="button" data-command="insertOrderedList">1. List</button><button type="button" data-command="formatBlock" data-value="blockquote">Quote</button><button type="button" data-command="createLink">Link</button><button type="button" data-insert-image style="border-color:#38bdf8;color:#bae6fd">إدراج صورة داخل المقال</button><button type="button" data-command="removeFormat">Clear</button></div><input name="inlineImage" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" hidden><div data-body contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rich-text-label" dir="auto"></div>
 <label>تحميل النص من ملف TXT<input name="textFile" type="file" accept=".txt,text/plain"></label>
 <label>المرفقات (PDF، TXT، DOCX)<input name="attachments" type="file" multiple accept=".pdf,.txt,.docx"></label><div data-attachment-list></div>
@@ -777,6 +785,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     const preview = form.querySelector("[data-preview]");
     dialog.querySelector("style").textContent += `.article-editor-dialog [data-body] img,.article-editor-dialog [data-preview] img{display:block;width:auto;height:auto;max-width:100%;max-height:420px;object-fit:contain;margin:16px auto;border-radius:10px;}`;
     const coverPreview = form.querySelector("[data-cover-preview]");
+    const coverVideoPreview = form.querySelector("[data-cover-video-preview]");
     const statusLine = form.querySelector('[role="status"]');
     const publishButton = form.querySelector('[type="submit"]');
     const closeButton = form.querySelector("[data-cancel]");
@@ -787,8 +796,11 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = coverFile ? URL.createObjectURL(coverFile) : "";
       const url = previewUrl || imageUrl || savedDraft?.imageUrl || "";
-      coverPreview.hidden = !url;
-      if (url) coverPreview.src = url;
+      const video = isVideoFilename(coverName);
+      coverPreview.hidden = !url || video;
+      coverVideoPreview.hidden = !url || !video;
+      if (url && video) { coverPreview.removeAttribute("src"); coverVideoPreview.src = url; }
+      else if (url) { coverVideoPreview.pause(); coverVideoPreview.removeAttribute("src"); coverPreview.src = url; }
     };
     const inlineImagePreviewUrl = (asset) => {
       if (!inlinePreviewUrls.has(asset.filename)) inlinePreviewUrls.set(asset.filename, URL.createObjectURL(asset.file));
@@ -901,7 +913,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     form.elements.cover.onchange = (event) => {
       const file = event.target.files[0];
       if (!file) return;
-      try { validateAsset(file, true); coverFile = file; coverName = safeFilename(file.name); showCover(); statusLine.textContent = ""; }
+      try { validateCoverAsset(file); coverFile = file; coverName = safeFilename(file.name); showCover(); statusLine.textContent = ""; }
       catch (error) { statusLine.textContent = error.message; event.target.value = ""; }
     };
     form.elements.attachments.onchange = (event) => {
@@ -951,7 +963,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const entry = readForm();
-      if (!entry.title || !plainArticleText(entry.bodyHtml) || !entry.filename || !entry.datePublished) { statusLine.textContent = "أضيفي عنوان المقال ونصه وصورته وتاريخ النشر."; return; }
+      if (!entry.title || !plainArticleText(entry.bodyHtml) || !entry.filename || !entry.datePublished) { statusLine.textContent = "أضيفي عنوان المقال ونصه وغلافه وتاريخ النشر."; return; }
       if (entry.linkedinUrl && !isLinkedInUrl(entry.linkedinUrl)) { statusLine.textContent = "أدخلي رابط LinkedIn أو رابط lnkd.in صالحًا."; return; }
       const moving = Boolean(entry.originalFolder && entry.originalFolder !== entry.folder);
       if (moving && !window.confirm(`نقل المقال من ${categoryNames[entry.originalFolder]} إلى ${categoryNames[entry.folder]} في المواقع الثلاثة؟ سيظل الرابط السابق يعمل بالتحويل إلى القسم الجديد.`)) return;
@@ -984,7 +996,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
             const targetFile = await readFile(repository, `articles/${entry.folder}/${pageName}`);
             if (targetFile) {
               const existingSource = base64ToText(targetFile.content);
-              const isSameArticle = existingSource.includes(`<img class="cover" src="${escapeHtml(encodePath(entry.filename))}"`);
+              const isSameArticle = hasArticleCover(existingSource, entry.filename);
               const isPreviousRedirect = existingSource.includes(`rel="canonical" href="${officialBase}articles/${entry.originalFolder}/${encodePath(originalPageName || pageName)}"`) && existingSource.includes('http-equiv="refresh"');
               if (!isSameArticle && !isPreviousRedirect) throw new Error("رابط المقال موجود بالفعل في القسم الجديد.");
             }
@@ -1098,7 +1110,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       for (const site of sites) {
         for (const [path, file] of site.files) {
           if (excludedPublicationImages.has(path)) continue;
-          const match = path.match(/^articles\/([^/]+)\/([^/]+\.(?:png|jpe?g|webp|gif|avif))$/i);
+          const match = path.match(/^articles\/([^/]+)\/([^/]+\.(?:png|jpe?g|webp|gif|avif|mp4|webm))$/i);
           if (match && galleryKeys[match[1]] && file.type === "blob" &&
               (/^\d{13}-/.test(match[2]) || site.entries.get(match[1]).has(match[2]))) {
             uploads.set(path, { site, file, folder: match[1], filename: match[2] });
@@ -1141,25 +1153,18 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
   syncButton.addEventListener("click", synchronizeImages);
 
   const uploadImage = async (folder, file, button) => {
-    if (!file.type.startsWith("image/")) {
-      setStatus("اختاري ملف صورة صالحًا.", true);
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setStatus("حجم الصورة يجب ألا يتجاوز 10 MB.", true);
-      return;
-    }
+    try { validateCoverAsset(file); }
+    catch (error) { setStatus(error.message, true); return; }
 
     const filename = safeFilename(file.name);
     const imagePath = `articles/${folder}/${filename}`;
     button.disabled = true;
-    setStatus("جارٍ رفع الصورة إلى GitHub…");
+    setStatus("جارٍ رفع الصورة أو الفيديو إلى GitHub…");
 
     try {
       const imageBytes = new Uint8Array(await file.arrayBuffer());
       if ((await matchingGalleryImages(folder, imageBytes)).length) {
-        setStatus("هذه الصورة موجودة مسبقًا في القسم. يمكنك إضافة نص المقال إليها من زر إضافة / تعديل المقال.");
+        setStatus("هذا الملف موجود مسبقًا في القسم. يمكنك إضافة نص المقال إليه من زر إضافة / تعديل المقال.");
         return;
       }
       for (const repository of repositories) {
@@ -1174,7 +1179,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
         }),
       });
 
-      setStatus("تم رفع الصورة. جارٍ إضافتها إلى المعرض…");
+      setStatus("تم رفع الملف. جارٍ إضافته إلى المعرض…");
       const scriptFile = await githubRequest(
         `/repos/${repository.owner}/${repository.name}/contents/${scriptPath}?ref=${encodeURIComponent(defaultBranch)}`,
       );
@@ -1211,9 +1216,10 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     try {
       const catalogs = await Promise.all(repositories.map((repository) => loadCatalog(repository, folder)));
       const published = catalogs.map((catalog) => catalog.entries[filename]).find(Boolean);
+      const assetName = isVideoFilename(filename) ? "الفيديو" : "الصورة";
       const confirmation = published
-        ? `حذف المقال «${published.title}» من المواقع الثلاثة وإزالة صورته من المعرض؟ سيُحذف رابط القراءة من النشر، وتبقى الصورة الأصلية في المستودع.`
-        : "حذف هذه الصورة من المعرض في المواقع الثلاثة؟ سيبقى ملف الصورة محفوظًا في المستودع.";
+        ? `حذف المقال «${published.title}» من المواقع الثلاثة وإزالة ${assetName} من المعرض؟ سيُحذف رابط القراءة من النشر، ويبقى الملف الأصلي في المستودع.`
+        : `حذف ${assetName} من المعرض في المواقع الثلاثة؟ سيبقى الملف الأصلي محفوظًا في المستودع.`;
       if (!window.confirm(confirmation)) return;
       await loadGalleryExclusions();
       excludedPublicationImages.add(`articles/${folder}/${filename}`);
@@ -1254,7 +1260,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
     const button = document.createElement("button");
     button.type = "button";
     button.className = "category-upload-button article-remove-button";
-    button.textContent = card.querySelector(".read-full-article") ? "حذف المقال" : "حذف الصورة";
+    button.textContent = card.querySelector(".read-full-article") ? "حذف المقال" : isVideoFilename(filename) ? "حذف الفيديو" : "حذف الصورة";
     button.style.cssText = "margin:0 12px 12px;background:#391b25;color:#fecaca;border:1px solid #b45359;border-radius:10px;";
     button.addEventListener("click", () => removePublication(folder, filename, card));
     card.appendChild(button);
@@ -1264,14 +1270,14 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       const folder = staticGallery.dataset.publicationGallery;
       const tools = document.createElement("div");
       tools.className = "category-admin-tools";
-      tools.innerHTML = `<input type="file" accept="image/*" hidden><button class="category-upload-button" type="button">رفع صورة لهذا القسم</button>`;
+      tools.innerHTML = `<input type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm" hidden><button class="category-upload-button" type="button">رفع صورة أو فيديو لهذا القسم</button>`;
       const input = tools.querySelector("input");
       const button = tools.querySelector("button");
       button.addEventListener("click", () => input.click());
       input.addEventListener("change", () => { if (input.files[0]) uploadImage(folder, input.files[0], button); input.value = ""; });
       panel.appendChild(tools);
       staticGallery.querySelectorAll(".card").forEach((card) => {
-        const image = card.querySelector("img");
+        const image = card.querySelector("img,video");
         if (!image || card.querySelector(".article-edit-button")) return;
         const filename = decodeURIComponent(new URL(image.src).pathname.split("/").pop());
         const edit = document.createElement("button");
@@ -1293,10 +1299,10 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       const tools = document.createElement("div");
       tools.className = "category-admin-tools";
       tools.innerHTML = `
-        <input type="file" accept="image/*" hidden>
+        <input type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm" hidden>
         <button class="category-upload-button" type="button">
           <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-          رفع صورة
+          رفع صورة أو فيديو
         </button>
       `;
 
@@ -1310,7 +1316,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       });
       titleRow.appendChild(tools);
       gallery.querySelectorAll(".article-card").forEach((card) => {
-        const image = card.querySelector("img");
+        const image = card.querySelector("img,video");
         if (!image || card.parentElement.classList.contains("admin-article-card")) return;
         const filename = decodeURIComponent(new URL(image.src).pathname.split("/").pop());
         const wrapper = document.createElement("div");
