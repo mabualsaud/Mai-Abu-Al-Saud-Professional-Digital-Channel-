@@ -141,6 +141,7 @@ const publicationImages = {
     "01-people-process-business-environment.jpg",
     "nm-multidisplinities.png",
     "02-ai-nuclear-medicine-operations.jpg",
+    "1797966178022-ce17628f-fd53-4e6e-b47c-85c198755a5e.png",
     "1797963924775-8090f5c9-6d67-47c6-aef0-e364b9edd5f2.png",
     "1797745955641-f3895fec-f392-4a23-9343-318937a93246.png",
     "1797745887934-570a0748-92d1-4d1f-a672-0eb05e5ced51.png",
