@@ -79,6 +79,7 @@ const publicationImages = {
   ],
 
  ai: [
+    "1797951208929-2f8368b2-40f0-4d8a-a41c-c1449e69917c.png",
     "1797934834114-f2542906-1f5b-4225-82fd-7b0f6bc41766.png",
     "1797930325187-846ecb98-c802-4d9f-ac1b-53690f382100.png",
     "1797930000497-mai-abu-al-saud-simulation-shorter-intro.mp4",
