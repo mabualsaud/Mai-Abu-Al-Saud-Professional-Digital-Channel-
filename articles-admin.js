@@ -39,6 +39,7 @@
     "articles/leadership/09-prayer-for-noble-character.jpg",
     "articles/nuclear-medicine/04-radiopharmaceutical-quality-control.jpg",
     "articles/ai/28-clinical-reasoning-vs-medical-llm.jpg",
+    "articles/leadership/1797746028966-81446d2f-f947-478d-96e3-70222b1a2a10.png",
   ]);
   const epicPriority = [
     "01-jhah-epic-nuclear-medicine-project.jpg",
@@ -502,17 +503,32 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       throw new Error("اختاري ملفًا مدعومًا لا يتجاوز 10 MB.");
     }
   };
+  const gitBlobSha = async (bytes) => {
+    const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
+    const gitBlob = new Uint8Array(header.length + bytes.length);
+    gitBlob.set(header);
+    gitBlob.set(bytes, header.length);
+    return [...new Uint8Array(await crypto.subtle.digest("SHA-1", gitBlob))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+  const matchingGalleryImages = async (folder, bytes) => {
+    const repository = repositories[0];
+    const branch = encodeURIComponent(defaultBranches.get(repository.name));
+    const [tree, script] = await Promise.all([
+      githubRequest(`${repositoryRoot(repository)}/git/trees/${branch}?recursive=1`),
+      readFile(repository, repository.scriptPath),
+    ]);
+    if (tree.truncated) throw new Error("تعذر التحقق من الصور الموجودة في المستودع.");
+    const sha = await gitBlobSha(bytes);
+    const files = new Map(tree.tree.map((file) => [file.path, file]));
+    return [...galleryEntries(base64ToText(script.content), folder)].filter((filename) => {
+      const path = `articles/${folder}/${filename}`;
+      return !excludedPublicationImages.has(path) && files.get(path)?.sha === sha;
+    });
+  };
   const writeBinaryFile = async (repository, path, file) => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const current = await readFile(repository, path);
-    if (current) {
-      const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
-      const gitBlob = new Uint8Array(header.length + bytes.length);
-      gitBlob.set(header);
-      gitBlob.set(bytes, header.length);
-      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-1", gitBlob))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-      if (hash === current.sha) return;
-    }
+    if (current && await gitBlobSha(bytes) === current.sha) return;
     await githubRequest(`${repositoryRoot(repository)}/contents/${encodePath(path)}`, {
       method: "PUT",
       body: JSON.stringify({ message: `Publish asset ${path.split("/").pop()}`, content: bytesToBase64(bytes), branch: defaultBranches.get(repository.name), ...(current ? { sha: current.sha } : {}) }),
@@ -676,6 +692,13 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       let draftSaved = false;
       try {
         const primaryCatalog = await loadCatalog(repositories[0], entry.folder);
+        if (!entry.existingImage && entry.coverFile && !entry.page) {
+          const matches = await matchingGalleryImages(entry.folder, new Uint8Array(await entry.coverFile.arrayBuffer()));
+          if (matches.some((filename) => primaryCatalog.entries[filename])) {
+            throw new Error("هذه الصورة مرتبطة بمقال منشور بالفعل. افتحي المقال من زر إضافة / تعديل المقال أو اختاري صورة أخرى.");
+          }
+          if (matches.length) { coverName = matches[0]; entry.filename = coverName; }
+        }
         pageName = primaryCatalog.entries[entry.filename] ? articlePageName(entry.filename, primaryCatalog.entries[entry.filename]) : (pageName || createArticlePageName(entry.title, entry.filename));
         entry.page = pageName;
         try { await draftRequest("put", entry); draftSaved = true; }
@@ -817,6 +840,10 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
 
     try {
       const imageBytes = new Uint8Array(await file.arrayBuffer());
+      if ((await matchingGalleryImages(folder, imageBytes)).length) {
+        setStatus("هذه الصورة موجودة مسبقًا في القسم. يمكنك إضافة نص المقال إليها من زر إضافة / تعديل المقال.");
+        return;
+      }
       for (const repository of repositories) {
         const defaultBranch = defaultBranches.get(repository.name) || "main";
         const scriptPath = repository.scriptPath;
