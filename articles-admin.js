@@ -255,6 +255,7 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
   const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
+  const isLinkedInUrl = (value) => typeof value === "string" && /^https:\/\/(?:(?:[a-z0-9-]+\.)*linkedin\.com|lnkd\.in)\/[^\s?#/][^\s]*$/i.test(value);
   const articleFilename = (filename) => `${filename}.html`;
   const articlePageName = (filename, metadata = {}) => metadata.page || articleFilename(filename);
   const createArticlePageName = (title, filename) => {
@@ -389,7 +390,7 @@
     const description = article.description || plainArticleText(bodyHtml).slice(0, 155);
     const keywords = article.keywords || [];
     const attachments = (article.attachments || []).map((file) => `<li><a href="attachments/${escapeHtml(encodePath(file.filename))}" download>${escapeHtml(file.label)}</a></li>`).join("");
-    const original = article.linkedinUrl && /^https:\/\/(?:[a-z]+\.)?linkedin\.com\//i.test(article.linkedinUrl) ? `<p><a href="${escapeHtml(article.linkedinUrl)}" rel="noopener noreferrer" target="_blank">${article.language === "ar" ? "المقال الأصلي على LinkedIn" : "Original article on LinkedIn"}</a></p>` : "";
+    const original = isLinkedInUrl(article.linkedinUrl) ? `<p><a href="${escapeHtml(article.linkedinUrl)}" rel="noopener noreferrer" target="_blank">${article.language === "ar" ? "المقال الأصلي على LinkedIn" : "Original article on LinkedIn"}</a></p>` : "";
     const metadata = { "@context": "https://schema.org", "@type": "Article", headline: article.title, description, image: [image], datePublished: article.datePublished, dateModified: article.dateModified, author: articleAuthor, articleSection: categoryNames[folder], mainEntityOfPage: canonical, inLanguage: article.language, ...(keywords.length ? { keywords } : {}), ...(article.specialty ? { about: { "@type": "Thing", name: article.specialty } } : {}), ...(original ? { isBasedOn: article.linkedinUrl } : {}) };
     return htmlDocument({ title: `${article.title} | ${articleAuthor.name}`, description, canonical, language: article.language, keywords, structuredData: metadata, body: `${categoryNavigation(repository, folder, true)}<article lang="${article.language}" dir="${article.language === "ar" ? "rtl" : "ltr"}"><h1>${escapeHtml(article.title)}</h1>${articleAuthorByline(article)}<img class="cover" src="${escapeHtml(encodePath(filename))}" alt="${escapeHtml(article.title)}"><div class="article-body">${bodyHtml}</div>${attachments ? `<h2>${article.language === "ar" ? "المرفقات" : "Attachments"}</h2><ul>${attachments}</ul>` : ""}${original}</article>` });
   };
@@ -777,7 +778,7 @@ ${isDigitalChannel ? `<aside class="channel-portfolio-link" aria-label="Personal
       event.preventDefault();
       const entry = readForm();
       if (!entry.title || !plainArticleText(entry.bodyHtml) || !entry.filename || !entry.datePublished) { statusLine.textContent = "أضيفي عنوان المقال ونصه وصورته وتاريخ النشر."; return; }
-      if (entry.linkedinUrl && !/^https:\/\/(?:[a-z]+\.)?linkedin\.com\//i.test(entry.linkedinUrl)) { statusLine.textContent = "أدخلي رابط LinkedIn صالحًا."; return; }
+      if (entry.linkedinUrl && !isLinkedInUrl(entry.linkedinUrl)) { statusLine.textContent = "أدخلي رابط LinkedIn أو رابط lnkd.in صالحًا."; return; }
       setBusy(true);
       let draftSaved = false;
       try {
