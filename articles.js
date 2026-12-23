@@ -13,6 +13,7 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
+    "1797952221184-e6d172a3-5c23-44d4-b893-43ee2f4408b1.png",
     "change-mangement.png",
     "advisory-consultancy.jpg",
     "aramco-skills.png",
