@@ -9,9 +9,8 @@
   if (!window.location.pathname.startsWith("/Mai-Abu-Al-Saud-Professional-Digital-Channel-/")) return;
 
   // Publish exclusively to the independent publications website.
-  const repositories = [
-    { owner: "mabualsaud", name: "Mai-Abu-Al-Saud-Professional-Digital-Channel-", scriptPath: "articles.js" },
-  ];
+  const publicationRepository = Object.freeze({ owner: "mabualsaud", name: "Mai-Abu-Al-Saud-Professional-Digital-Channel-", scriptPath: "articles.js" });
+  const repositories = Object.freeze([publicationRepository]);
 
   const allowedAdmin = "mabualsaud";
   const tokenStorageKey = "articles-github-token";
@@ -62,6 +61,7 @@
         placeholder="GitHub fine-grained token" aria-label="GitHub access token">
       <button class="admin-login-button" type="button">دخول الإدارة</button>
     </div>
+    <button class="admin-login-button admin-optimize-button" type="button" hidden>Optimize Existing Images (10 per batch)</button>
     <button class="admin-login-button admin-library-button" type="button" hidden>تهيئة أقسام المقالات</button>
     <button class="admin-login-button admin-write-button" type="button" hidden>Write an Article</button>
     <button class="admin-login-button admin-drafts-button" type="button" hidden>المسودات</button>
@@ -87,6 +87,7 @@
 
   const tokenInput = panel.querySelector(".admin-token-input");
   const loginButton = panel.querySelector(".admin-login-button");
+  const optimizeButton = panel.querySelector(".admin-optimize-button");
   const libraryButton = panel.querySelector(".admin-library-button");
   const writeButton = panel.querySelector(".admin-write-button");
   const draftsButton = panel.querySelector(".admin-drafts-button");
@@ -103,6 +104,11 @@
   };
 
   const githubRequest = async (path, options = {}) => {
+    // Fail closed: never access any other repository, even if a caller supplies a different path.
+    const allowedRoot = `/repos/${publicationRepository.owner}/${publicationRepository.name}`;
+    if (path !== "/user" && path !== allowedRoot && !path.startsWith(`${allowedRoot}/`)) {
+      throw new Error("GitHub access is restricted to the publications repository.");
+    }
     const response = await fetch(`${apiRoot}${path}`, {
       ...options,
       cache: "no-store",
@@ -145,6 +151,26 @@
     return new TextDecoder().decode(bytes);
   };
 
+  // Keep GIF animation and videos intact. Convert static images only if smaller.
+  const compressImage = async (file, max = 2200, quality = 0.9, force = false) => {
+    if (!force && !/\.(?:png|jpe?g|webp|avif)$/i.test(file.name)) return file;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const ratio = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio)); canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", quality));
+      if (!blob || blob.type !== "image/webp" || (!force && blob.size >= file.size)) return file;
+      return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", {type: blob.type});
+    } finally { URL.revokeObjectURL(url); }
+  };
+  const thumbnailPath = (folder, filename) => `articles/${folder}/thumbnails/${filename}.webp`;
+  const makeThumbnail = async (repository, folder, filename, file) => {
+    if (!/\.(?:png|jpe?g|webp|avif)$/i.test(filename)) return;
+    const thumb = await compressImage(new File([file], filename), 720, 0.83, true);
+    if (thumb.type === "image/webp") await writeBinaryFile(repository, thumbnailPath(folder, filename), thumb);
+  };
   const safeFilename = (name) => {
     const dot = name.lastIndexOf(".");
     const extension = dot >= 0 ? name.slice(dot).toLowerCase() : ".jpg";
@@ -271,6 +297,7 @@
         element.setAttribute("src", reference);
         element.setAttribute("alt", alt);
         element.setAttribute("loading", "lazy");
+        element.setAttribute("decoding", "async");
         continue;
       }
       const href = element.tagName === "A" ? element.getAttribute("href") : null;
@@ -364,13 +391,13 @@
   const articleMediaStyle = `.article-body img{display:block;max-width:100%;width:auto;height:auto;max-height:800px;object-fit:contain;margin:25px auto;border-radius:12px;background:#0b1528;box-shadow:0 10px 24px #0003}.card video{display:block;width:100%;height:210px;object-fit:contain;background:#050b18}video.cover{width:min(100%,850px);max-height:650px;background:#050b18}`;
   const articleAuthorByline = (article) => `<p class="byline article-author-byline"><a href="${articleAuthor.url}" rel="author"><span class="author-name" lang="ar" dir="rtl">م. مي عبدالله حسن أبو السعود</span><span class="author-name" lang="en" dir="ltr">Eng. ${escapeHtml(articleAuthor.name)}</span></a><span class="article-publication-date"><time datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>${article.specialty ? ` · ${escapeHtml(article.specialty)}` : ""}</span></p>`;
   const htmlDocument = ({ title, description, canonical, language = "en", keywords = [], structuredData, body }) => `<!doctype html>
-<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}${articleAuthorStyle}${articleMediaStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main></body></html>`;
+<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">${keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(", "))}">` : ""}<link rel="canonical" href="${escapeHtml(canonical)}"><style>${libraryStyle}${articleLinkStyle}${categoryNavigationStyle}${epicProjectLinkStyle}${articleAuthorStyle}${articleMediaStyle}</style>${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : ""}</head><body><main>${body}<footer>© Mai Abu Al Saud · <a href="${officialBase}">Professional Portfolio</a></footer></main><script src="${digitalChannelBase}image-viewer.js?v=1" defer></script></body></html>`;
   const loadCatalog = async (repository, folder) => {
     const path = `articles/${folder}/catalog.json`;
     const file = await readFile(repository, path);
     return { path, file, entries: file ? JSON.parse(base64ToText(file.content)) : {} };
   };
-  const renderCategory = (repository, folder, files, catalog) => {
+  const renderCategory = (repository, folder, files, catalog, thumbnails = new Set()) => {
     files = new Set([...files].filter((filename) => !excludedPublicationImages.has(`articles/${folder}/${filename}`)));
     const category = categoryName(folder, isChannelRepository(repository));
     const description = categoryDescriptions[folder];
@@ -383,12 +410,14 @@
     const projectLink = project ? `<div class="category-project-link"><a class="epic-project-button" href="${isChannelRepository(repository) ? `${officialBase}html/${project.path}` : project.path}"><span><strong>${escapeHtml(project.title)}</strong><small>${escapeHtml(project.description)}</small></span><span class="epic-project-arrow" aria-hidden="true">→</span></a></div>` : "";
     const cards = [...files].map((filename, index) => {
       const imagePath = `../articles/${encodePath(filename.includes("/") ? filename : `${folder}/${filename}`)}`;
+      const thumbPath = thumbnailPath(folder, filename);
+      const displayPath = thumbnails.has(thumbPath) ? `../${encodePath(thumbPath)}` : imagePath;
       const article = catalog[filename];
       const title = article?.title || `${category} visual ${index + 1}`;
       const articleUrl = article ? `../articles/${folder}/${escapeHtml(encodePath(articlePageName(filename, article)))}` : "";
       const readLabel = article?.language === "ar" ? "اقرأ المقال كاملًا" : "Read Full Article";
       const readLink = article ? `<a class="read-full-article" href="${articleUrl}" aria-label="${escapeHtml(`${readLabel}: ${title}`)}"><span>${readLabel}</span><span aria-hidden="true">→</span></a>` : "";
-      const cover = isVideoFilename(filename) ? `<video src="${escapeHtml(imagePath)}" aria-label="${escapeHtml(title)}" controls playsinline preload="metadata"></video>` : `<a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy"></a>`;
+      const cover = isVideoFilename(filename) ? `<video src="${escapeHtml(imagePath)}" aria-label="${escapeHtml(title)}" controls playsinline preload="metadata"></video>` : `<a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(displayPath)}" data-full-src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async"></a>`;
       return `<li class="card">${cover}${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${readLink}</div>` : ""}</li>`;
     }).join("\n");
     const adminScript = isChannelRepository(repository) ? "../articles-admin.js" : "../js/articles-admin.js";
@@ -530,7 +559,7 @@ ${isDigitalChannel ? "" : navigation}
     if (!file) throw new Error(`Missing ${path}`);
     let source = base64ToText(file.content);
     const isDigitalChannel = isChannelRepository(repository);
-    const block = libraryIndexBlock(path.startsWith("html/") ? "../" : "./", repository.name !== "Final-Assignment-Web-Technologies-", isDigitalChannel);
+    const block = libraryIndexBlock(path.startsWith("html/") ? "../" : "./", true, isDigitalChannel);
     if (source.includes("<!-- ARTICLE LIBRARY START -->")) source = source.replace(/<!-- ARTICLE LIBRARY START -->[\s\S]*?<!-- ARTICLE LIBRARY END -->/, () => block);
     else {
       const mainEnd = source.indexOf("</main>");
@@ -540,8 +569,8 @@ ${isDigitalChannel ? "" : navigation}
     if (isDigitalChannel) source = applyDigitalChannelIdentity(source);
     await writeFile(repository, path, source, "Add publication category navigation", file);
   };
-  const refreshCategory = async (repository, folder, source, catalog) => {
-    await writeFile(repository, categoryPagePath(folder), renderCategory(repository, folder, galleryEntries(source, folder), catalog.entries), `Update ${folder} publication index`);
+  const refreshCategory = async (repository, folder, source, catalog, thumbnails) => {
+    await writeFile(repository, categoryPagePath(folder), renderCategory(repository, folder, galleryEntries(source, folder), catalog.entries, thumbnails), `Update ${folder} publication index`);
     const legacyPath = `articles/${folder}/index.html`;
     const legacy = await readFile(repository, legacyPath);
     if (legacy && base64ToText(legacy.content).includes('class="article-section-navigation"')) {
@@ -554,11 +583,13 @@ ${isDigitalChannel ? "" : navigation}
     const currentIndex = await readFile(repository, categoryPagePath("leadership"));
     if (!initialize && !currentIndex && !(await readFile(repository, `articles/leadership/index.html`))) return;
     const scriptSource = publishedCategory ? publishedCategory.source : base64ToText((await readFile(repository, repository.scriptPath)).content);
+    const tree = await githubRequest(`${repositoryRoot(repository)}/git/trees/${encodeURIComponent(defaultBranches.get(repository.name))}?recursive=1`);
+    const thumbnails = new Set(tree.tree.map(item => item.path));
     const urls = [`${digitalChannelBase}index.html`];
     const lastModified = new Map();
     for (const folder of Object.keys(categoryNames)) {
       const catalog = publishedCategory?.folder === folder ? publishedCategory.catalog : await loadCatalog(repository, folder);
-      await refreshCategory(repository, folder, scriptSource, catalog);
+      await refreshCategory(repository, folder, scriptSource, catalog, thumbnails);
       urls.push(`${digitalChannelBase}${categoryPagePath(folder)}`);
       for (const [filename, metadata] of Object.entries(catalog.entries)) {
         const url = `${digitalChannelBase}articles/${folder}/${encodePath(articlePageName(filename, metadata))}`;
@@ -660,6 +691,42 @@ ${isDigitalChannel ? "" : navigation}
     } finally {
       libraryButton.disabled = false;
     }
+  });
+
+  optimizeButton.addEventListener("click", async () => {
+    optimizeButton.disabled = true;
+    try {
+      const repository = repositories[0];
+      const tree = await githubRequest(`${repositoryRoot(repository)}/git/trees/${encodeURIComponent(defaultBranches.get(repository.name))}?recursive=1`);
+      if (tree.truncated) throw new Error("Repository tree is incomplete");
+      const paths = new Set(tree.tree.map(item => item.path));
+      const source = base64ToText((await readFile(repository, repository.scriptPath)).content);
+      let count = 0, patched = 0;
+      for (const folder of Object.keys(categoryNames)) {
+        for (const filename of galleryEntries(source, folder)) {
+          const path = `articles/${folder}/${filename}`;
+          if (count >= 10 || excludedPublicationImages.has(path) || !paths.has(path) || paths.has(thumbnailPath(folder, filename)) || !/\.(?:png|jpe?g|webp|avif)$/i.test(filename)) continue;
+          setStatus(`Optimizing ${++count}/10: ${filename}`);
+          const file = await readFile(repository, path);
+          const blob = await githubRequest(`${repositoryRoot(repository)}/git/blobs/${file.sha}`);
+          const bytes = Uint8Array.from(atob(blob.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+          await makeThumbnail(repository, folder, filename, new Blob([bytes]));
+        }
+        const catalog = await loadCatalog(repository, folder);
+        for (const [filename, metadata] of Object.entries(catalog.entries)) {
+          if (patched >= 10) break;
+          const path = `articles/${folder}/${articlePageName(filename, metadata)}`;
+          const file = await readFile(repository, path); if (!file) continue;
+          const html = base64ToText(file.content);
+          if (html.includes("image-viewer.js") || !html.includes("</body>") || !html.includes("article-body")) continue;
+          await writeFile(repository, path, html.replace("</body>", `<script src="${digitalChannelBase}image-viewer.js?v=1" defer></script></body>`), "Enable article image zoom", file);
+          patched++;
+        }
+      }
+      await refreshLibrary(repository, true);
+      setStatus(`تم إنشاء ${count} صورة مصغرة وتحديث ${patched} مقال. كرري العملية حتى تصبح الأعداد صفرًا.`);
+    } catch (error) { setStatus(error.message, true); }
+    finally { optimizeButton.disabled = false; }
   });
 
   // Drafts include selected files and stay in this browser's IndexedDB until publication.
@@ -776,7 +843,7 @@ ${isDigitalChannel ? "" : navigation}
 <label>تحميل النص من ملف TXT<input name="textFile" type="file" accept=".txt,text/plain"></label>
 <label>المرفقات (PDF، TXT، DOCX)<input name="attachments" type="file" multiple accept=".pdf,.txt,.docx"></label><div data-attachment-list></div>
 <label>الكلمات المفتاحية (Keywords)<input name="keywords" maxlength="500" dir="auto" placeholder="Artificial Intelligence, EPIC, Nuclear Medicine"></label><label>وصف المقال لمحركات البحث (Meta Description)<textarea name="description" maxlength="300" rows="3" dir="auto" placeholder="اختياري، يُولّد تلقائيًا من النص إذا ترك فارغًا"></textarea></label><label>رابط المقال الأصلي في LinkedIn<input name="linkedinUrl" type="url" dir="ltr" placeholder="https://www.linkedin.com/..."></label>
-<div data-preview class="editor-preview" hidden></div><p role="status" aria-live="polite"></p><div class="editor-actions"><button type="button" class="admin-login-button" data-preview-button>معاينة</button><button type="button" class="admin-login-button" data-save>حفظ كمسودة</button><button class="admin-login-button" type="submit">نشر المقال في موقع المقالات</button><button class="admin-login-button" type="button" data-cancel>إغلاق</button></div></form>`;
+<div data-preview class="editor-preview" hidden></div><p role="status" aria-live="polite"></p><div class="editor-actions"><button type="button" class="admin-login-button" data-preview-button>معاينة</button><button type="button" class="admin-login-button" data-save>حفظ كمسودة</button><button class="admin-login-button" type="submit">نشر</button><button class="admin-login-button" type="button" data-cancel>إغلاق</button></div></form>`;
     document.body.appendChild(dialog);
     const form = dialog.querySelector("form");
     const editor = form.querySelector("[data-body]");
@@ -868,11 +935,12 @@ ${isDigitalChannel ? "" : navigation}
       imageInsertionRange = selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer) ? selection.getRangeAt(0).cloneRange() : null;
       form.elements.inlineImage.click();
     };
-    form.elements.inlineImage.onchange = (event) => {
-      const file = event.target.files[0];
+    form.elements.inlineImage.onchange = async (event) => {
+      let file = event.target.files[0];
       if (!file) return;
       try {
         validateAsset(file, true);
+        file = await compressImage(file);
         const alt = window.prompt("وصف الصورة لمحركات البحث والقارئ (اختياري)", "") || "";
         const asset = { filename: `${crypto.randomUUID()}-${safeFilename(file.name)}`, file };
         inlineImages.push(asset);
@@ -908,10 +976,10 @@ ${isDigitalChannel ? "" : navigation}
       const text = await event.target.files[0].text();
       editor.innerHTML = text.split(/\n\s*\n/).map((part) => `<p>${escapeHtml(part).replace(/\r?\n/g, "<br>")}</p>`).join("");
     };
-    form.elements.cover.onchange = (event) => {
-      const file = event.target.files[0];
+    form.elements.cover.onchange = async (event) => {
+      let file = event.target.files[0];
       if (!file) return;
-      try { validateCoverAsset(file); coverFile = file; coverName = safeFilename(file.name); showCover(); statusLine.textContent = ""; }
+      try { validateCoverAsset(file); file = await compressImage(file); coverFile = file; coverName = safeFilename(file.name); showCover(); statusLine.textContent = ""; }
       catch (error) { statusLine.textContent = error.message; event.target.value = ""; }
     };
     form.elements.attachments.onchange = (event) => {
@@ -1012,7 +1080,7 @@ ${isDigitalChannel ? "" : navigation}
         const pendingMedia = new Set(entry.inlineImages.map((asset) => `media/${asset.filename}`));
         const referencedMedia = [...new Set([...new DOMParser().parseFromString(entry.bodyHtml, "text/html").body.querySelectorAll("img[src]")].map((image) => image.getAttribute("src")))].filter((path) => isArticleMediaPath(path) && !pendingMedia.has(path));
         for (const repository of repositories) {
-          statusLine.textContent = `جارٍ النشر في ${repository.name}…`;
+          statusLine.textContent = `جارٍ النشر في موقع المقالات…`;
           if (moving) await copyArticleAsset(repository, `articles/${entry.originalFolder}/${entry.filename}`, coverPath);
           else if (sourceCover) await writeBinaryFile(repository, coverPath, sourceCover);
           else if (!(await readFile(repository, coverPath))) {
@@ -1021,6 +1089,7 @@ ${isDigitalChannel ? "" : navigation}
             sourceCover = await response.blob();
             await writeBinaryFile(repository, coverPath, sourceCover);
           }
+          if (sourceCover) await makeThumbnail(repository, entry.folder, entry.filename, sourceCover);
           if (moving) {
             for (const attachment of entry.attachments) {
               if (!/^[^/\\]+$/.test(attachment.filename)) throw new Error("Invalid attachment filename");
@@ -1088,6 +1157,7 @@ ${isDigitalChannel ? "" : navigation}
     try { validateCoverAsset(file); }
     catch (error) { setStatus(error.message, true); return; }
 
+    try { file = await compressImage(file); } catch (error) { setStatus(error.message, true); return; }
     const filename = safeFilename(file.name);
     const imagePath = `articles/${folder}/${filename}`;
     button.disabled = true;
@@ -1111,6 +1181,7 @@ ${isDigitalChannel ? "" : navigation}
         }),
       });
 
+      await makeThumbnail(repository, folder, filename, file);
       setStatus("تم رفع الملف. جارٍ إضافته إلى المعرض…");
       const scriptFile = await githubRequest(
         `/repos/${repository.owner}/${repository.name}/contents/${scriptPath}?ref=${encodeURIComponent(defaultBranch)}`,
@@ -1211,12 +1282,12 @@ ${isDigitalChannel ? "" : navigation}
       staticGallery.querySelectorAll(".card").forEach((card) => {
         const image = card.querySelector("img,video");
         if (!image || card.querySelector(".article-edit-button")) return;
-        const filename = decodeURIComponent(new URL(image.src).pathname.split("/").pop());
+        const filename = decodeURIComponent(new URL(image.dataset.fullSrc || image.src, location.href).pathname.split("/").pop());
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "category-upload-button article-edit-button";
         edit.textContent = "إضافة / تعديل المقال";
-        edit.addEventListener("click", () => openArticleEditor(folder, filename, image.src));
+        edit.addEventListener("click", () => openArticleEditor(folder, filename, new URL(image.dataset.fullSrc || image.src, location.href).href));
         card.appendChild(edit);
         addRemovalButton(card, folder, filename);
       });
@@ -1301,6 +1372,7 @@ ${isDigitalChannel ? "" : navigation}
         const url = new URL(link.href, location.href);
         if (url.origin === location.origin) { url.searchParams.set("admin", "1"); link.href = url.href; }
       });
+      optimizeButton.hidden = false;
       libraryButton.hidden = false;
       writeButton.hidden = false;
       draftsButton.hidden = false;
