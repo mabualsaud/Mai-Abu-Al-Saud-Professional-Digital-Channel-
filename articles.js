@@ -24,7 +24,6 @@ const publicationImages = {
     "integrity.png",
     "raci.jpg",
     "auditing-case-study.png",
-    "cnmt-auditing.png",
     "16-executive-meeting.jpg",
     "14-strategic-plan-board.jpg",
     "13-multitasking-fast-tracking.jpg",
