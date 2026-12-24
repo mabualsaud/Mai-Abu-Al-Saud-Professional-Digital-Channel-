@@ -14,7 +14,6 @@ const publicationImages = {
   // 17-executive-meeting-visual.jpg
   leadership: [
     "1798139017733-09cddb07-6de1-43a6-b761-bd1134beaf7e.webp",
-    "1798138579494-09cddb07-6de1-43a6-b761-bd1134beaf7e.webp",
     "change-mangement.png",
     "advisory-consultancy.jpg",
     "aramco-skills.png",
