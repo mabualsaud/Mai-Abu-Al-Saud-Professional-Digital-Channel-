@@ -13,6 +13,11 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
+    "1798139017733-09cddb07-6de1-43a6-b761-bd1134beaf7e.webp",
+    "1798102822376-83299878-d7a2-4a74-91bf-617e6e201cc0.png",
+    "1797952221184-e6d172a3-5c23-44d4-b893-43ee2f4408b1.png",
+    "1797745048048-17434cc9-b255-4249-bcd9-70f8e9359f4f.png",
+    "1797867666611-81446d2f-f947-478d-96e3-70222b1a2a10.png",
     "change-mangement.png",
     "advisory-consultancy.jpg",
     "aramco-skills.png",
@@ -42,6 +47,13 @@ const publicationImages = {
   ],
 
   "digital-transformation": [
+    "1798096670014-e5024f7d-d72c-4caa-a76e-623ffc1f651e.jpg",
+    "1797745247763-9e31670c-0665-440a-9d17-38f346748cc3.png",
+    "1797745112598-4de42955-48a7-44fe-93ca-d1dec053f189.png",
+    "1797745482716-361ff3fa-5c4c-4c24-9302-0782f5e39a3e.png",
+    "1797931308957-9ad093e8-30fe-4340-b15a-f57e987f2996.png",
+    "1797745406429-52e59e70-b589-43f8-b59b-d7017f9c23e3-1.png",
+    "1797745328649-251ff3ba-4666-4026-8cf9-4d26a1940d74.png",
     "back-end.jpg",
     "front-end.jpg",
     "full-stack.png",
@@ -71,6 +83,17 @@ const publicationImages = {
   ],
 
  ai: [
+    "1798117783587-1783691212624.jpg",
+    "1797746207080-823422b3-caa4-4f1d-a088-5c78898e6e8d.png",
+    "1798052875686-c21457d9-94c9-4cfd-9a8b-639434267100.png",
+    "1797745590789-11e6834c-31ad-47c5-9b97-dde67adf78bc.png",
+    "1797746254198-dddf1ecc-c743-4710-92c8-2f88af25e999.png",
+    "1797746558965-fc858967-0e72-49e9-a70b-eb871f6105b0.png",
+    "1797951208929-2f8368b2-40f0-4d8a-a41c-c1449e69917c.png",
+    "1797934834114-f2542906-1f5b-4225-82fd-7b0f6bc41766.png",
+    "1797930325187-846ecb98-c802-4d9f-ac1b-53690f382100.png",
+    "1797921442842-4b84209f-7680-43e7-959e-8971608673aa.png",
+    "1797914376165-cacb6213-f292-4417-bd76-4b64f685fe66.png",
   "ai-audit.jpg",
   "30-ai-medical-safety-governance-visual.jpg",
   "29-ai-medical-safety-governance.jpg",
@@ -118,6 +141,13 @@ const publicationImages = {
   ],
 
   "nuclear-medicine": [
+    "1797745769356-43df2f91-f5aa-4180-9d3f-5f5e95890a4c.png",
+    "1797745859576-516ecc9b-6867-40f3-b1fb-63960343315d.png",
+    "1797745827540-96a3f78e-f5b5-479f-b035-a752de6e72fd.png",
+    "1797745800242-50eca3fd-04e3-4573-a253-395db8753d1f.png",
+    "1797745887934-570a0748-92d1-4d1f-a672-0eb05e5ced51.png",
+    "1797966178022-ce17628f-fd53-4e6e-b47c-85c198755a5e.png",
+    "1797963924775-8090f5c9-6d67-47c6-aef0-e364b9edd5f2.png",
     "01-people-process-business-environment.jpg",
     "nm-multidisplinities.png",
     "02-ai-nuclear-medicine-operations.jpg",
