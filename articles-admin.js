@@ -462,7 +462,7 @@
   });
   const libraryIndexBlock = (prefix, showAuthorName = true, isDigitalChannel = false) => {
     const icons = { leadership: "fa-chess-king", "digital-transformation": "fa-code", ai: "fa-brain", epic: "fa-network-wired", "nuclear-medicine": "fa-atom" };
-    const colors = { leadership: "#d4af37", "digital-transformation": "#22d3ee", ai: "#a78bfa", epic: "fa-network-wired", "nuclear-medicine": "#34d399" };
+    const colors = { leadership: "#d4af37", "digital-transformation": "#22d3ee", ai: "#a78bfa", epic: "#60a5fa", "nuclear-medicine": "#34d399" };
     const order = isDigitalChannel ? ["leadership", "ai", "digital-transformation", "epic", "nuclear-medicine"] : Object.keys(categoryNames);
     const links = order.map((folder) => {
       const content = `<span class="publication-category-icon" aria-hidden="true"><i class="fa-solid ${icons[folder]}"></i></span><span class="publication-category-name">${escapeHtml(categoryName(folder, isDigitalChannel))}</span><span class="publication-category-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>`;
@@ -596,7 +596,7 @@ ${isDigitalChannel ? "" : navigation}
         }
       }
     }
-    if (initialize) await updateLibraryIndex(repository);
+    if (initialize || !currentIndex) await updateLibraryIndex(repository);
   };
   const isShortArticlePage = (page) => /^[a-z0-9-]{1,45}\.html$/i.test(page);
   const relocateArticleDocument = (source, folder, newPage) => {
@@ -1060,7 +1060,7 @@ ${isDigitalChannel ? "" : navigation}
               await writeFile(repository, previousCatalog.path, JSON.stringify(previousCatalog.entries, null, 2) + "\n", `Move article to ${entry.folder}`, previousCatalog.file);
             }
           }
-          await refreshLibrary(repository, false, { folder: entry.folder, source: registeredGallery, catalog });
+          await refreshLibrary(repository, true, { folder: entry.folder, source: registeredGallery, catalog });
         }
         if (moving) {
           excludedPublicationImages.add(`articles/${entry.originalFolder}/${entry.filename}`);
@@ -1253,7 +1253,7 @@ ${isDigitalChannel ? "" : navigation}
         const script = await readFile(repository, repository.scriptPath);
         const source = removeExcludedReferences(base64ToText(script.content));
         await writeFile(repository, repository.scriptPath, source, `Remove publication ${filename}`, script);
-        await refreshLibrary(repository, false, { folder, source, catalog });
+        await refreshLibrary(repository, true, { folder, source, catalog });
       }
       card.remove();
       if (staticGallery) {
@@ -1403,4 +1403,3 @@ ${isDigitalChannel ? "" : navigation}
 
   if (token) authenticate();
 })();
-```[cite: 5]
