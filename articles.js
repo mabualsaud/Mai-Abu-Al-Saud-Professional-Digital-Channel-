@@ -97,7 +97,6 @@ const publicationImages = {
   "30-ai-medical-safety-governance-visual.jpg",
   "29-ai-medical-safety-governance.jpg",
   "26-ai-hallucination-control.jpg",
-  "27-medical-ai-hallucination-control.jpg",
   "25-ai-medical-model-patient-safety.jpg",
   "24-ai-nuclear-medicine-imaging.jpg",
   "23-med-ai-clincal-ethics.jpg",
