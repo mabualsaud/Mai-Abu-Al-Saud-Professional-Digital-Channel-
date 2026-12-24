@@ -13,7 +13,6 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
-    "1798139017733-09cddb07-6de1-43a6-b761-bd1134beaf7e.webp",
     "change-mangement.png",
     "advisory-consultancy.jpg",
     "aramco-skills.png",
@@ -25,6 +24,7 @@ const publicationImages = {
     "integrity.png",
     "raci.jpg",
     "auditing-case-study.png",
+    "cnmt-auditing.png",
     "16-executive-meeting.jpg",
     "14-strategic-plan-board.jpg",
     "13-multitasking-fast-tracking.jpg",
@@ -45,9 +45,11 @@ const publicationImages = {
     "back-end.jpg",
     "front-end.jpg",
     "full-stack.png",
+    "23-end-medical-ai-hallucinations.jpg",
     "22-ethics-vs-legality-data-security.jpg",
     "21-red-team-attack-simulation.jpg",
     "20-system-scalability.jpg",
+    "19-dxa-systems-integration.jpg",
     "18-systems-integration.jpg",
     "17-when-prompt-engineering-wasnt-enough.jpg",
     "16-code-protected-logic-lost.jpg",
@@ -73,6 +75,7 @@ const publicationImages = {
   "30-ai-medical-safety-governance-visual.jpg",
   "29-ai-medical-safety-governance.jpg",
   "26-ai-hallucination-control.jpg",
+  "27-medical-ai-hallucination-control.jpg",
   "25-ai-medical-model-patient-safety.jpg",
   "24-ai-nuclear-medicine-imaging.jpg",
   "23-med-ai-clincal-ethics.jpg",
