@@ -122,6 +122,7 @@ const publicationImages = {
     "01-people-process-business-environment.jpg",
     "nm-multidisplinities.png",
     "02-ai-nuclear-medicine-operations.jpg",
+    "1797745769356-43df2f91-f5aa-4180-9d3f-5f5e95890a4c.png",
     "28-radiology-capital-asset-transfer.jpg",
     "27-verbal-vs-email-handover.jpg",
     "26-rapid-response-vs-code-blue.jpg",
