@@ -65,7 +65,6 @@ const publicationImages = {
     "16-code-protected-logic-lost.jpg",
     "15-software-security-ai-models.jpg",
     "14-technical-debt.jpg",
-    "13-disruptive-software-innovation.jpg",
     "11-healthcare-translator-gap.jpg",
     "10-reengineering-clinical-innovation.jpg",
     "09-customer-experience-digital-marketing.jpg",
