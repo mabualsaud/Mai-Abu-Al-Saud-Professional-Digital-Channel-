@@ -139,6 +139,7 @@ const publicationImages = {
     "09-mobile-epic-workflow.jpg",
     "07-nmis-integration-epic.jpg",
     "08-safety-box-digital-cabinet.jpg",
+    "1798206529850-11-single-visit-vs-multi-visits.jpg",
     "1798205533317-1780922535526.jpg",
   ],
 
