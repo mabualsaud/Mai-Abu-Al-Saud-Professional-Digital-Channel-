@@ -229,7 +229,7 @@
     "@id": `${officialBase}#mai-abu-al-saud`,
     name: "Mai Abdullah Hassan Abu Al Saud",
     alternateName: ["مي عبدالله حسن أبو السعود", "Mai Abu Al Saud", "Mey Abu Al Saud"],
-    url: `${officialBase}html/portfolio.html`,
+    url: `${officialBase}index.html`,
     sameAs: ["https://www.linkedin.com/in/mai-abu-al-saud/", "https://github.com/mabualsaud"],
   };
   const digitalChannelBase = "https://mabualsaud.github.io/Mai-Abu-Al-Saud-Professional-Digital-Channel-/";
