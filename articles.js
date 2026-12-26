@@ -120,7 +120,6 @@ const publicationImages = {
     "1798283980727-772e4a22-33d7-4c06-ae36-119a5bda3a48.png",
     "28-radiology-capital-asset-transfer.jpg",
     "27-verbal-vs-email-handover.jpg",
-    "26-rapid-response-vs-code-blue.jpg",
     "25-datix-patient-safety.jpg",
     "24-nuclear-medicine-safety-coordinator.jpg",
     "23-it-radiation-safety.jpg",
