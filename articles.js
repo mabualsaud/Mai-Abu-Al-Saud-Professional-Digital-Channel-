@@ -13,6 +13,7 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
+    "12-governance-institutional-immunity.jpg",
     "change-mangement.png",
     "advisory-consultancy.jpg",
     "aramco-skills.png",
@@ -91,7 +92,6 @@ const publicationImages = {
   "15-root-cause-analysis-ai-systems.jpg",
   "14-bridging-healthcare-and-ai.jpg",
   "13-ai-workforce-empowerment.jpg",
-  "12-governance-institutional-immunity.jpg",
   "11-executive-persona-analysis.jpg",
   "10-ats-filtering-vs-ai-analysis.jpg",
   "09-safe-ethical-healthcare-prompts.jpg",
