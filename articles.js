@@ -23,7 +23,6 @@ const publicationImages = {
     "1798448498458-f973796e-20a8-49f4-b8c3-3f1b8c3f27cd-1.png",
     "12-governance-institutional-immunity.jpg",
     "change-mangement.png",
-    "advisory-consultancy.jpg",
     "aramco-skills.png",
     "budget-management-2.png",
     "budget-management.png",
@@ -83,6 +82,7 @@ const publicationImages = {
   ],
 
  ai: [
+    "advisory-consultancy.jpg",
     "1798210527647-1780107148160.jpg",
     "1798211742719-1779935104293.jpg",
     "1798117783587-1783691212624.jpg",
