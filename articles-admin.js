@@ -377,7 +377,21 @@
     return { path, file, entries: file ? JSON.parse(base64ToText(file.content)) : {} };
   };
   const renderCategory = (repository, folder, files, catalog) => {
-    files = new Set([...files].filter((filename) => !excludedPublicationImages.has(`articles/${folder}/${filename}`)));
+    const galleryFiles = [...files].filter((filename) => !excludedPublicationImages.has(`articles/${folder}/${filename}`));
+    // Published articles no longer inherit their position from articles.js.
+    // They are newest-first unless the admin has saved a manual order.
+    const publishedFiles = galleryFiles.filter((filename) => catalog[filename]);
+    const visualFiles = galleryFiles.filter((filename) => !catalog[filename]);
+    publishedFiles.sort((left, right) => {
+      const leftArticle = catalog[left] || {};
+      const rightArticle = catalog[right] || {};
+      const leftOrder = Number.isFinite(leftArticle.displayOrder) ? leftArticle.displayOrder : Number.POSITIVE_INFINITY;
+      const rightOrder = Number.isFinite(rightArticle.displayOrder) ? rightArticle.displayOrder : Number.POSITIVE_INFINITY;
+      if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+      const dateDifference = Date.parse(rightArticle.datePublished || 0) - Date.parse(leftArticle.datePublished || 0);
+      return dateDifference || left.localeCompare(right);
+    });
+    files = [...publishedFiles, ...visualFiles];
     const category = categoryName(folder, isChannelRepository(repository));
     const description = categoryDescriptions[folder];
     const introduction = description ? `<section class="category-description" aria-label="About this category"><p lang="ar" dir="rtl">${escapeHtml(description.ar)}</p><p lang="en" dir="ltr">${escapeHtml(description.en)}</p></section>` : "";
@@ -387,7 +401,7 @@
     };
     const project = projectPages[folder];
     const projectLink = project ? `<div class="category-project-link"><a class="epic-project-button" href="${isChannelRepository(repository) ? `${officialBase}html/${project.path}` : project.path}"><span><strong>${escapeHtml(project.title)}</strong><small>${escapeHtml(project.description)}</small></span><span class="epic-project-arrow" aria-hidden="true">→</span></a></div>` : "";
-    const cards = [...files].map((filename, index) => {
+    const cards = files.map((filename, index) => {
       const imagePath = `../articles/${encodePath(filename.includes("/") ? filename : `${folder}/${filename}`)}`;
       const article = catalog[filename];
       const title = article?.title || `${category} visual ${index + 1}`;
@@ -395,9 +409,13 @@
       const readLabel = article?.language === "ar" ? "اقرأ المقال كاملًا" : "Read Full Article";
       const readLink = article ? `<a class="read-full-article" href="${articleUrl}" aria-label="${escapeHtml(`${readLabel}: ${title}`)}"><span>${readLabel}</span><span aria-hidden="true">→</span></a>` : "";
       const cover = isVideoFilename(filename) ? `<video src="${escapeHtml(imagePath)}" aria-label="${escapeHtml(title)}" controls playsinline preload="metadata"></video>` : `<a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy"></a>`;
-      return `<li class="card">${cover}${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${readLink}</div>` : ""}</li>`;
+      const articleAttributes = article ? ` data-article-filename="${escapeHtml(filename)}" data-published="${escapeHtml(article.datePublished || "")}"` : "";
+      const publicationDate = article?.datePublished ? `<time class="article-card-date" datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>` : "";
+      return `<li class="card"${articleAttributes}>${cover}${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${publicationDate}${readLink}</div>` : ""}</li>`;
     }).join("\n");
     const adminScript = isChannelRepository(repository) ? "../articles-admin.js" : "../js/articles-admin.js";
+    // `files` is an ordered array at this point (published articles, then loose visuals).
+    files.size = files.length;
     return htmlDocument({ title: `${category} | Mai Abu Al Saud`, description: description?.en || `Professional articles and visual insights on ${category} by Mai Abu Al Saud.`, canonical: `${digitalChannelBase}${categoryPagePath(folder)}`, body: `${categoryNavigation(repository, folder)}<h1>${escapeHtml(category)}</h1>${projectLink}<p class="byline">Mai Abu Al Saud · ${files.size} publications and visuals</p>${introduction}<ul class="cards" data-publication-gallery="${folder}">${cards}</ul><script src="${adminScript}?v=20261221-category-admin"></script>` });
   };
   const renderArticle = (repository, folder, filename, article) => {
@@ -1093,6 +1111,10 @@ ${isDigitalChannel ? "" : navigation}
         try { await draftRequest("put", entry); draftSaved = true; }
         catch (_) { /* Keep the open editor usable when local storage is unavailable. */ }
         const article = { title: entry.title, bodyHtml: entry.bodyHtml, language: entry.language, specialty: entry.specialty, datePublished: entry.datePublished, dateModified: new Date().toISOString(), keywords: entry.keywords, description: entry.description || plainArticleText(entry.bodyHtml).slice(0, 155), linkedinUrl: entry.linkedinUrl, page: pageName, attachments: [...entry.attachments, ...entry.pendingAttachments.map(({ filename, label }) => ({ filename, label }))], ...(moving ? { movedFrom: { folder: entry.originalFolder, filename: entry.filename } } : primaryCatalog.entries[entry.filename]?.movedFrom ? { movedFrom: primaryCatalog.entries[entry.filename].movedFrom } : {}) };
+        const previousOrder = primaryCatalog.entries[entry.filename]?.displayOrder;
+        const savedOrders = Object.values(primaryCatalog.entries).map((item) => item.displayOrder).filter(Number.isFinite);
+        if (Number.isFinite(previousOrder)) article.displayOrder = previousOrder;
+        else if (savedOrders.length) article.displayOrder = Math.min(...savedOrders) - 1;
         let sourceCover = entry.coverFile;
         const coverPath = `articles/${entry.folder}/${entry.filename}`;
         const pendingMedia = new Set(entry.inlineImages.map((asset) => `media/${asset.filename}`));
@@ -1283,6 +1305,50 @@ ${isDigitalChannel ? "" : navigation}
     button.addEventListener("click", () => removePublication(folder, filename, card));
     card.appendChild(button);
   };
+  const saveArticleOrder = async (folder, gallery) => {
+    const orderedFilenames = [...gallery.querySelectorAll(".card[data-article-filename]")]
+      .map((card) => card.dataset.articleFilename);
+    if (!orderedFilenames.length) return;
+    const repository = repositories[0];
+    const catalog = await loadCatalog(repository, folder);
+    orderedFilenames.forEach((filename, displayOrder) => {
+      if (catalog.entries[filename]) catalog.entries[filename].displayOrder = displayOrder;
+    });
+    await writeFile(repository, catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Reorder ${folder} articles`, catalog.file);
+    const script = await readFile(repository, repository.scriptPath);
+    await refreshLibrary(repository, true, { folder, source: base64ToText(script.content), catalog });
+  };
+  const addArticleOrderButtons = (card, folder, gallery) => {
+    if (!card.dataset.articleFilename || card.querySelector(".article-order-tools")) return;
+    const tools = document.createElement("div");
+    tools.className = "article-order-tools";
+    tools.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px";
+    tools.innerHTML = '<button type="button" class="category-upload-button" data-move="up">تحريك للأعلى</button><button type="button" class="category-upload-button" data-move="down">تحريك للأسفل</button>';
+    tools.addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-move]");
+      if (!button) return;
+      const publishedCards = [...gallery.querySelectorAll(".card[data-article-filename]")];
+      const index = publishedCards.indexOf(card);
+      const target = button.dataset.move === "up" ? publishedCards[index - 1] : publishedCards[index + 1];
+      if (!target) return;
+      const buttons = [...tools.querySelectorAll("button")];
+      buttons.forEach((item) => { item.disabled = true; });
+      if (button.dataset.move === "up") target.before(card);
+      else target.after(card);
+      try {
+        setStatus("جارٍ حفظ ترتيب المقالات…");
+        await saveArticleOrder(folder, gallery);
+        setStatus("تم حفظ موقع المقال الجديد.");
+      } catch (error) {
+        if (button.dataset.move === "up") target.after(card);
+        else target.before(card);
+        setStatus(`تعذر حفظ ترتيب المقالات: ${error.message}`, true);
+      } finally {
+        buttons.forEach((item) => { item.disabled = false; });
+      }
+    });
+    card.appendChild(tools);
+  };
   const showUploadTools = () => {
     if (staticGallery) {
       const folder = staticGallery.dataset.publicationGallery;
@@ -1298,6 +1364,7 @@ ${isDigitalChannel ? "" : navigation}
         const image = card.querySelector("img,video");
         if (!image || card.querySelector(".article-edit-button")) return;
         const filename = decodeURIComponent(new URL(image.src).pathname.split("/").pop());
+        if (card.querySelector(".read-full-article")) card.dataset.articleFilename = filename;
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "category-upload-button article-edit-button";
@@ -1305,6 +1372,7 @@ ${isDigitalChannel ? "" : navigation}
         edit.addEventListener("click", () => openArticleEditor(folder, filename, image.src));
         card.appendChild(edit);
         addRemovalButton(card, folder, filename);
+        addArticleOrderButtons(card, folder, staticGallery);
       });
       return;
     }
