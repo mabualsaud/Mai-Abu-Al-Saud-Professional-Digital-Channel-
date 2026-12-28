@@ -32,7 +32,6 @@ const publicationImages = {
     "integrity.png",
     "raci.jpg",
     "auditing-case-study.png",
-    "14-strategic-plan-board.jpg",
     "13-multitasking-fast-tracking.jpg",
     "12-art-of-delegation.jpg",
     "11-conflict-management.jpg",
@@ -82,6 +81,7 @@ const publicationImages = {
   ],
 
  ai: [
+    "14-strategic-plan-board.jpg",
     "advisory-consultancy.jpg",
     "1798210527647-1780107148160.jpg",
     "1798211742719-1779935104293.jpg",
