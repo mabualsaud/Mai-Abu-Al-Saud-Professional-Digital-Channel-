@@ -1311,43 +1311,87 @@ ${isDigitalChannel ? "" : navigation}
     if (!orderedFilenames.length) return;
     const repository = repositories[0];
     const catalog = await loadCatalog(repository, folder);
+    const script = await readFile(repository, repository.scriptPath);
+    const source = base64ToText(script.content);
+    if (orderedFilenames.some((filename) => !catalog.entries[filename])) {
+      throw new Error("تغيّرت قائمة المقالات. حدّثي الصفحة وحاولي مجددًا.");
+    }
     orderedFilenames.forEach((filename, displayOrder) => {
       if (catalog.entries[filename]) catalog.entries[filename].displayOrder = displayOrder;
     });
     await writeFile(repository, catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Reorder ${folder} articles`, catalog.file);
-    const script = await readFile(repository, repository.scriptPath);
-    await refreshLibrary(repository, true, { folder, source: base64ToText(script.content), catalog });
+    await refreshCategory(repository, folder, source, catalog);
   };
-  const addArticleOrderButtons = (card, folder, gallery) => {
-    if (!card.dataset.articleFilename || card.querySelector(".article-order-tools")) return;
-    const tools = document.createElement("div");
-    tools.className = "article-order-tools";
-    tools.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px";
-    tools.innerHTML = '<button type="button" class="category-upload-button" data-move="up">تحريك للأعلى</button><button type="button" class="category-upload-button" data-move="down">تحريك للأسفل</button>';
-    tools.addEventListener("click", async (event) => {
-      const button = event.target.closest("button[data-move]");
-      if (!button) return;
-      const publishedCards = [...gallery.querySelectorAll(".card[data-article-filename]")];
-      const index = publishedCards.indexOf(card);
-      const target = button.dataset.move === "up" ? publishedCards[index - 1] : publishedCards[index + 1];
-      if (!target) return;
-      const buttons = [...tools.querySelectorAll("button")];
+  const addArticleDragHandle = (card, folder, gallery) => {
+    if (!card.dataset.articleFilename || card.querySelector(".article-drag-handle")) return;
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "category-upload-button article-drag-handle";
+    handle.textContent = "⠿ اسحبي لتغيير الترتيب";
+    handle.title = "اسحبي البطاقة أو استخدمي سهم الأعلى والأسفل";
+    handle.style.cssText = "touch-action:none;cursor:grab;user-select:none";
+    const selector = ".card[data-article-filename]";
+    const move = async (target, before) => {
+      if (gallery.getAttribute("aria-busy") === "true" || !target || target === card) return;
+      const next = card.nextSibling;
+      const buttons = [...document.querySelectorAll(".admin-login-button,.category-upload-button")].filter((item) => !item.disabled);
+      gallery.setAttribute("aria-busy", "true");
       buttons.forEach((item) => { item.disabled = true; });
-      if (button.dataset.move === "up") target.before(card);
+      if (before) target.before(card);
       else target.after(card);
       try {
         setStatus("جارٍ حفظ ترتيب المقالات…");
         await saveArticleOrder(folder, gallery);
         setStatus("تم حفظ موقع المقال الجديد.");
       } catch (error) {
-        if (button.dataset.move === "up") target.after(card);
-        else target.before(card);
+        gallery.insertBefore(card, next);
         setStatus(`تعذر حفظ ترتيب المقالات: ${error.message}`, true);
       } finally {
         buttons.forEach((item) => { item.disabled = false; });
+        gallery.removeAttribute("aria-busy");
       }
+      handle.focus({ preventScroll: true });
+    };
+    handle.addEventListener("keydown", (event) => {
+      if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const cards = [...gallery.querySelectorAll(selector)];
+      const before = event.key === "ArrowUp";
+      move(cards[cards.indexOf(card) + (before ? -1 : 1)], before);
     });
-    card.appendChild(tools);
+    let pointerId;
+    let target;
+    let before;
+    const clearTarget = () => {
+      if (target) target.style.outline = "";
+      target = null;
+    };
+    handle.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      pointerId = event.pointerId;
+      handle.setPointerCapture(pointerId);
+    });
+    handle.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointerId) return;
+      clearTarget();
+      const candidate = document.elementFromPoint(event.clientX, event.clientY)?.closest(selector);
+      if (!candidate || candidate === card || candidate.parentElement !== gallery) return;
+      target = candidate;
+      const bounds = target.getBoundingClientRect();
+      before = event.clientY < bounds.top + bounds.height / 2;
+      target.style.outline = "3px solid #38bdf8";
+    });
+    const finish = (event) => {
+      if (event.pointerId !== pointerId) return;
+      pointerId = undefined;
+      const destination = target;
+      clearTarget();
+      if (event.type === "pointerup") move(destination, before);
+    };
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("lostpointercapture", finish);
+    handle.addEventListener("pointercancel", finish);
+    card.appendChild(handle);
   };
   const showUploadTools = () => {
     if (staticGallery) {
@@ -1372,7 +1416,7 @@ ${isDigitalChannel ? "" : navigation}
         edit.addEventListener("click", () => openArticleEditor(folder, filename, image.src));
         card.appendChild(edit);
         addRemovalButton(card, folder, filename);
-        addArticleOrderButtons(card, folder, staticGallery);
+        addArticleDragHandle(card, folder, staticGallery);
       });
       return;
     }
