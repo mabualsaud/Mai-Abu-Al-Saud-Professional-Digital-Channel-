@@ -554,6 +554,8 @@ ${isDigitalChannel ? "" : navigation}
     if (!file) throw new Error(`Missing ${path}`);
     let source = base64ToText(file.content);
     const isDigitalChannel = isChannelRepository(repository);
+    // The existing channel homepage owns its layout and personal website link.
+    if (isDigitalChannel && /<nav\b[^>]*\bclass=["'][^"']*\bpublication-library\b/.test(source)) return;
     const block = libraryIndexBlock(path.startsWith("html/") ? "../" : "./", repository.name !== "Final-Assignment-Web-Technologies-", isDigitalChannel);
     if (source.includes("<!-- ARTICLE LIBRARY START -->")) source = source.replace(/<!-- ARTICLE LIBRARY START -->[\s\S]*?<!-- ARTICLE LIBRARY END -->/, () => block);
     else {
