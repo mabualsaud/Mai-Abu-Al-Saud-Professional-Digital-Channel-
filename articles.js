@@ -13,6 +13,7 @@ const publicationImages = {
   // 15-strategic-plan-board-visual.jpg
   // 17-executive-meeting-visual.jpg
   leadership: [
+    "1798448498458-f973796e-20a8-49f4-b8c3-3f1b8c3f27cd-1.png",
     "12-governance-institutional-immunity.jpg",
     "change-mangement.png",
     "advisory-consultancy.jpg",
