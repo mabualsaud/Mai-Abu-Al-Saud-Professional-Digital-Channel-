@@ -1,7 +1,7 @@
 
 
 
-# Eng. Mai Abu Al Saud Published Articles |   موقع المقالات العلمية و المهنية للمهندسة مي عبد الله أبو السعود 
+# Eng. Mai Abdullah Hassan Abu Al Saud Published Articles |   موقع المقالات العلمية و المهنية للمهندسة مي عبد الله حسن أبو السعود 
 ## Digital Transformation Leader | Expert Advisor & Strategic Consultant | Software Engineering | AI Trainer & Researcher | Former Senior Nuclear Medicine Team Lead & NM EPIC Builder
 # 
 # https://mabualsaud.github.io/Mai-Abu-Al-Saud-Professional-Digital-Channel-/
