@@ -1222,14 +1222,6 @@ Shown only when the owner opens articles.html?admin=1.
     line-height: 1.55;
     text-wrap: balance;
   }
-  body .channel-portfolio-link a {
-    margin-top: 6px;
-    min-height: 44px;
-    padding: 8px 12px;
-    gap: 6px;
-    border-radius: 10px;
-    font-size: 14px;
-  }
   body .knowledge-platform-intro.has-legacy {
     padding: 0;
     gap: 14px;
@@ -1272,9 +1264,4 @@ Shown only when the owner opens articles.html?admin=1.
 @media (max-width: 349px) {
   body .publication-library.channel-category-grid { grid-template-columns: 1fr; }
   .channel-category-grid .publication-category-link { min-height: 54px; }
-}
-@media (max-width: 410px) {
-  body .channel-portfolio-link a { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
-  body .channel-portfolio-link a span[aria-hidden] { display: none; }
-  body .channel-portfolio-link a i { grid-area: 1 / 2 / 3 / 3; }
 }
