@@ -1077,3 +1077,72 @@ Shown only when the owner opens articles.html?admin=1.
   }
 
 }
+
+/* Publication masthead on phones */
+@media (max-width: 700px) {
+  #publication-articles.channel-site-heading {
+    margin-bottom: 14px;
+    padding: 4px 0 0 !important;
+  }
+  #publication-articles .channel-identity-glass {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 9px;
+    gap: 10px;
+  }
+  #publication-articles .channel-identity-text { min-width: 0; }
+  #publication-articles .channel-heading-label,
+  #publication-articles .channel-heading-name,
+  #publication-articles .channel-topic-list {
+    text-wrap: balance;
+    letter-spacing: normal;
+  }
+  #publication-articles .channel-heading-label {
+    font-size: clamp(13px, 3.8vw, 18px);
+    line-height: 1.5;
+    margin-bottom: 3px;
+  }
+  #publication-articles .channel-heading-name {
+    font-size: clamp(17px, 5.25vw, 26px);
+    line-height: 1.55;
+  }
+  #publication-articles .channel-heading-en { margin-top: 8px; }
+  #publication-articles .channel-heading-en .channel-heading-label {
+    font-size: clamp(13px, 3.55vw, 17px);
+    line-height: 1.35;
+  }
+  #publication-articles .channel-heading-en .channel-heading-name {
+    font-size: clamp(14px, 4.05vw, 21px);
+    line-height: 1.4;
+  }
+  #publication-articles .channel-topic-list {
+    font-size: clamp(13px, 3.35vw, 16px);
+    line-height: 1.55;
+    margin-top: 8px;
+  }
+  #publication-articles .channel-topic-list[lang="en"] { margin-top: 4px; }
+  #publication-articles .channel-affiliations {
+    align-items: stretch;
+    padding-top: 8px;
+  }
+  #publication-articles .channel-affiliation {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px;
+    padding: 7px 5px;
+    align-items: center;
+  }
+  #publication-articles .channel-affiliation > img {
+    width: 26px;
+    height: 26px;
+    max-height: 26px;
+    object-fit: contain;
+  }
+  #publication-articles .channel-credential {
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+}
+@media (max-width: 359px) {
+  #publication-articles .channel-affiliations { grid-template-columns: 1fr; }
+}
