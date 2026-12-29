@@ -580,13 +580,15 @@ ${isDigitalChannel ? "" : navigation}
     const currentIndex = await readFile(repository, categoryPagePath("leadership"));
     if (!initialize && !currentIndex && !(await readFile(repository, `articles/leadership/index.html`))) return;
     const scriptSource = publishedCategory ? publishedCategory.source : base64ToText((await readFile(repository, repository.scriptPath)).content);
-    const urls = [`${digitalChannelBase}index.html`];
+    const urls = [digitalChannelBase];
     const lastModified = new Map();
     for (const folder of Object.keys(categoryNames)) {
       const catalog = publishedCategory?.folder === folder ? publishedCategory.catalog : await loadCatalog(repository, folder);
       await refreshCategory(repository, folder, scriptSource, catalog);
       urls.push(`${digitalChannelBase}${categoryPagePath(folder)}`);
+      const listedFiles = galleryEntries(scriptSource, folder);
       for (const [filename, metadata] of Object.entries(catalog.entries)) {
+        if (!listedFiles.has(filename) || excludedPublicationImages.has(`articles/${folder}/${filename}`)) continue;
         const url = `${digitalChannelBase}articles/${folder}/${encodePath(articlePageName(filename, metadata))}`;
         urls.push(url);
         if (metadata.dateModified) lastModified.set(url, metadata.dateModified.slice(0, 10));
@@ -596,17 +598,7 @@ ${isDigitalChannel ? "" : navigation}
       const sitemapEntry = (url) => `  <url><loc>${escapeHtml(url)}</loc>${lastModified.has(url) ? `<lastmod>${escapeHtml(lastModified.get(url))}</lastmod>` : ""}</url>`;
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(sitemapEntry).join("\n")}\n</urlset>\n`;
       await writeFile(repository, "articles/sitemap.xml", sitemap, "Update publication sitemap");
-      // Preserve the website's existing sitemap and add newly published article URLs.
-      const masterPath = "sitemap.xml";
-      const master = await readFile(repository, masterPath);
-      if (master) {
-        let source = base64ToText(master.content);
-        if (source.includes("</urlset>")) {
-          const additions = urls.filter((url) => !source.includes(`<loc>${escapeHtml(url)}</loc>`));
-          if (additions.length) source = source.replace("</urlset>", `${additions.map(sitemapEntry).join("\n")}\n</urlset>`);
-          await writeFile(repository, masterPath, source, "Update site sitemap with publications", master);
-        }
-      }
+      await writeFile(repository, "sitemap.xml", sitemap, "Sync channel sitemap");
     }
     if (initialize || !currentIndex) await updateLibraryIndex(repository);
   };
