@@ -376,7 +376,7 @@
     const file = await readFile(repository, path);
     return { path, file, entries: file ? JSON.parse(base64ToText(file.content)) : {} };
   };
-  const renderCategory = (repository, folder, files, catalog) => {
+  const renderCategory = (repository, folder, files, catalog, previews = new Map()) => {
     const galleryFiles = [...files].filter((filename) => !excludedPublicationImages.has(`articles/${folder}/${filename}`));
     // Published articles no longer inherit their position from articles.js.
     // They are newest-first unless the admin has saved a manual order.
@@ -408,7 +408,7 @@
       const articleUrl = article ? `../articles/${folder}/${escapeHtml(encodePath(articlePageName(filename, article)))}` : "";
       const readLabel = article?.language === "ar" ? "اقرأ المقال كاملًا" : "Read Full Article";
       const readLink = article ? `<a class="read-full-article" href="${articleUrl}" aria-label="${escapeHtml(`${readLabel}: ${title}`)}"><span>${readLabel}</span><span aria-hidden="true">→</span></a>` : "";
-      const cover = isVideoFilename(filename) ? `<video src="${escapeHtml(imagePath)}" aria-label="${escapeHtml(title)}" controls playsinline preload="metadata"></video>` : `<a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}" alt="${escapeHtml(title)}" loading="lazy"></a>`;
+      const cover = isVideoFilename(filename) ? `<video src="${escapeHtml(imagePath)}" aria-label="${escapeHtml(title)}" controls playsinline preload="metadata"></video>` : `<a href="${articleUrl || escapeHtml(imagePath)}"><img src="${escapeHtml(imagePath)}"${previews.has(imagePath) ? ` srcset="${previews.get(imagePath)}"` : ""} alt="${escapeHtml(title)}" decoding="async" loading="${index < 2 ? "eager" : "lazy"}"></a>`;
       const articleAttributes = article ? ` data-article-filename="${escapeHtml(filename)}" data-published="${escapeHtml(article.datePublished || "")}"` : "";
       const publicationDate = article?.datePublished ? `<time class="article-card-date" datetime="${escapeHtml(article.datePublished)}">${escapeHtml(article.datePublished.slice(0, 10))}</time>` : "";
       return `<li class="card"${articleAttributes}>${cover}${article ? `<div><span class="article-title" dir="auto">${escapeHtml(title)}</span>${publicationDate}${readLink}</div>` : ""}</li>`;
@@ -416,7 +416,7 @@
     const adminScript = isChannelRepository(repository) ? "../articles-admin.js" : "../js/articles-admin.js";
     // `files` is an ordered array at this point (published articles, then loose visuals).
     files.size = files.length;
-    return htmlDocument({ title: `${category} | Mai Abu Al Saud`, description: description?.en || `Professional articles and visual insights on ${category} by Mai Abu Al Saud.`, canonical: `${digitalChannelBase}${categoryPagePath(folder)}`, body: `${categoryNavigation(repository, folder)}<h1>${escapeHtml(category)}</h1>${projectLink}<p class="byline">Mai Abu Al Saud · ${files.size} publications and visuals</p>${introduction}<ul class="cards" data-publication-gallery="${folder}">${cards}</ul><script src="${adminScript}?v=20261221-category-admin"></script>` });
+    return htmlDocument({ title: `${category} | Mai Abu Al Saud`, description: description?.en || `Professional articles and visual insights on ${category} by Mai Abu Al Saud.`, canonical: `${digitalChannelBase}${categoryPagePath(folder)}`, body: `${categoryNavigation(repository, folder)}<h1>${escapeHtml(category)}</h1>${projectLink}<p class="byline">Mai Abu Al Saud · ${files.size} publications and visuals</p>${introduction}<ul class="cards" data-publication-gallery="${folder}">${cards}</ul><script src="${adminScript}?v=thumbs1"></script>` });
   };
   const renderArticle = (repository, folder, filename, article) => {
     const path = `articles/${folder}/${encodePath(articlePageName(filename, article))}`;
@@ -567,7 +567,18 @@ ${isDigitalChannel ? "" : navigation}
     await writeFile(repository, path, source, "Add publication category navigation", file);
   };
   const refreshCategory = async (repository, folder, source, catalog) => {
-    await writeFile(repository, categoryPagePath(folder), renderCategory(repository, folder, galleryEntries(source, folder), catalog.entries), `Update ${folder} publication index`);
+    const path = categoryPagePath(folder);
+    const previous = await readFile(repository, path);
+    const previews = new Map();
+    // Preserve inline thumbnails by original URL when rebuilding the gallery.
+    if (previous?.content) {
+      const sourceHtml = base64ToText(previous.content);
+      for (const match of sourceHtml.matchAll(/<img src="([^"]+)" srcset="(data:image\/jpeg;base64,[A-Za-z0-9+/=]+ 1x)"/g)) {
+        previews.set(match[1], match[2]);
+      }
+    }
+    const html = renderCategory(repository, folder, galleryEntries(source, folder), catalog.entries, previews);
+    await writeFile(repository, path, html, `Update ${folder} publication index`, previous);
     const legacyPath = `articles/${folder}/index.html`;
     const legacy = await readFile(repository, legacyPath);
     if (legacy && base64ToText(legacy.content).includes('class="article-section-navigation"')) {
