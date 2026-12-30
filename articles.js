@@ -89,6 +89,7 @@ const publicationImages = {
   ],
 
  ai: [
+    "1797930000497-mai-abu-al-saud-simulation-shorter-intro.mp4",
     "14-strategic-plan-board.jpg",
     "advisory-consultancy.jpg",
     "1798210527647-1780107148160.jpg",

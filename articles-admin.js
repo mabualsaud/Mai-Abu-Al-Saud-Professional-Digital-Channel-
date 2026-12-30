@@ -1244,6 +1244,11 @@ ${isDigitalChannel ? "" : navigation}
     }
   };
 
+  const hasOtherPageOwner = (entries, filename, page) =>
+    Object.entries(entries).some(([key, entry]) =>
+      key !== filename && entry && articlePageName(key, entry) === page
+    );
+
   const removePublication = async (folder, filename, card) => {
     const buttons = [...document.querySelectorAll(".admin-login-button,.category-upload-button")].filter((button) => !button.disabled);
     buttons.forEach((button) => { button.disabled = true; });
@@ -1251,7 +1256,12 @@ ${isDigitalChannel ? "" : navigation}
       const catalogs = await Promise.all(repositories.map((repository) => loadCatalog(repository, folder)));
       const published = catalogs.map((catalog) => catalog.entries[filename]).find(Boolean);
       const assetName = isVideoFilename(filename) ? "الفيديو" : "الصورة";
-      const confirmation = published
+      const shared = published && catalogs.some(({ entries }) =>
+        hasOtherPageOwner(entries, filename, articlePageName(filename, published))
+      );
+      const confirmation = shared
+        ? `إزالة ${assetName} من المعرض؟ ستبقى صفحة المقال مرتبطة بالنسخة الأخرى.`
+        : published
         ? `حذف المقال «${published.title}» من موقع المقالات وإزالة ${assetName} من المعرض؟ سيُحذف رابط القراءة من النشر، ويبقى الملف الأصلي في المستودع.`
         : `حذف ${assetName} من المعرض في موقع المقالات؟ سيبقى الملف الأصلي محفوظًا في المستودع.`;
       if (!window.confirm(confirmation)) return;
@@ -1267,10 +1277,12 @@ ${isDigitalChannel ? "" : navigation}
           if (!published) throw new Error("ارتبطت الصورة بمقال أثناء عملية الحذف. أعيدي المحاولة للتأكيد.");
           const articlePage = articlePageName(filename, article);
           if (!/^[^/\\]+\.html$/i.test(articlePage)) throw new Error("Invalid published article path");
-          await deletePublishedFile(repository, `articles/${folder}/${articlePage}`);
+          const keepPage = hasOtherPageOwner(catalog.entries, filename, articlePage);
+          if (shared && !keepPage) throw new Error("تغيّر ارتباط المقال. حدّثي الصفحة وأعيدي المحاولة.");
+          if (!keepPage) await deletePublishedFile(repository, `articles/${folder}/${articlePage}`);
           delete catalog.entries[filename];
           await writeFile(repository, catalog.path, JSON.stringify(catalog.entries, null, 2) + "\n", `Remove article ${filename}`, catalog.file);
-          await removeFromMasterSitemap(repository, `${digitalChannelBase}articles/${folder}/${encodePath(articlePage)}`);
+          if (!keepPage) await removeFromMasterSitemap(repository, `${digitalChannelBase}articles/${folder}/${encodePath(articlePage)}`);
         }
         const script = await readFile(repository, repository.scriptPath);
         const source = removeExcludedReferences(base64ToText(script.content));
